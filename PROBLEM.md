@@ -28,13 +28,9 @@ This creates several problems:
 ## 3. Five User Stories
 
 1. As a business owner, I want to view outstanding invoices so that I can track how much customers owe.
-
 2. As a finance manager, I want to identify overdue invoices so that I can prioritize payment follow-ups.
-
 3. As an accountant, I want the agent to draft WhatsApp and email reminders so that I can save time.
-
 4. As a business owner, I want to record customer promises to pay so that I can track expected payment dates.
-
 5. As a finance manager, I want to approve important customer messages before sending so that I can maintain good customer relationships.
 
 ## 4. What success looks like
