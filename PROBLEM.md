@@ -1,6 +1,6 @@
 # Problem & Users (Day 2)
 
-## Who uses this agent
+## 1. Who uses this agent
 
 This agent is designed for small and medium-sized businesses (SMBs) that sell products or services on credit.
 
@@ -12,22 +12,35 @@ Main users:
 
 These users generally have basic computer knowledge and use Excel, email, and WhatsApp for daily work.
 
-## Problems they face today
+## 2. Their pain today
 
-- Manually tracking unpaid invoices.
-- Forgetting to follow up with customers.
-- Spending too much time sending payment reminders.
-- Difficulty identifying overdue payments.
-- Lack of proper records of customer payment promises.
+Businesses manually track invoices using Excel or accounting software.
 
-## 5 User Stories
+They spend time checking due dates and contacting customers through WhatsApp or email.
 
-1. As a business owner, I want to view all outstanding invoices so that I can track pending payments.
+This creates several problems:
+- Payment reminders may be forgotten.
+- Employees spend too much time on follow-ups.
+- Customer promises to pay are not always recorded.
+- Overdue payments are difficult to prioritize.
+- Delayed payments affect business cash flow.
 
-2. As a finance manager, I want to identify overdue invoices so that I can prioritize follow-ups.
+## 3. Five User Stories
 
-3. As an accountant, I want to send payment reminders so that customers remember their pending payments.
+1. As a business owner, I want to view outstanding invoices so that I can track how much customers owe.
 
-4. As an accounts receivable employee, I want to record customer payment promises so that I can track expected payments.
+2. As a finance manager, I want to identify overdue invoices so that I can prioritize payment follow-ups.
 
-5. As a business owner, I want to approve important customer messages before they are sent so that I can maintain good customer relationships.
+3. As an accountant, I want the agent to draft WhatsApp and email reminders so that I can save time.
+
+4. As a business owner, I want to record customer promises to pay so that I can track expected payment dates.
+
+5. As a finance manager, I want to approve important customer messages before sending so that I can maintain good customer relationships.
+
+## 4. What success looks like
+
+- Reduce manual follow-up time by at least 30%.
+- Identify 100% of overdue invoices for review.
+- Reduce missed payment reminders.
+- Track customer promises to pay accurately.
+- Require human approval before sending important messages.
