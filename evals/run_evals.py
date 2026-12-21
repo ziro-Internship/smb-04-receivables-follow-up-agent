@@ -11,7 +11,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app.graph import build_graph  # noqa: E402
+from app.graph import build_graph
 
 
 def check(case: dict, out: dict) -> list[str]:
