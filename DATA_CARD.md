@@ -73,7 +73,7 @@ The Python-generated data uses a fixed seed. LLM-generated conversational text m
 | Payment Promises | 163 |
 | Customer Conversations | 163 |
 
-Total: 917 records across six tables.
+Total: 977 records across six tables.
 
 ## 5. Data Fields and Relationships
 

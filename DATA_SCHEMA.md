@@ -143,8 +143,8 @@ Note: Customer replies are fictional examples for testing. A reply claiming paym
 
 | conversation_id | invoice_id | customer_id | response_type |
 |---|---|---|---|
-| CONV001 | INV002 | C004 | will_pay |
-| CONV002 | INV003 | C006 | already_paid |
+| CONV001 | INV002 | C002 | will_pay |
+| CONV002 | INV004 | C001 | extension_requested |
 
 These are illustrative examples. The actual conversation records are generated in `data/sample.json`.
 
