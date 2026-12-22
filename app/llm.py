@@ -39,6 +39,19 @@ class OfflineLLM:
         text = text if isinstance(text, str) else str(text)
         text = text.strip()
 
+        # Send a payment reminder (human approval is handled by the graph).
+        match = re.search(
+            r"\bsend\s+(?:a\s+)?(?:payment\s+)?reminder\b.*?\b(INV\d+)\b",
+            text,
+            re.IGNORECASE,
+        )
+        if match:
+            return _call(
+                "send_reminder",
+                {"invoice_id": match.group(1)},
+                self.tool_names,
+            )
+
         # Draft a reminder without sending it.
         match = re.search(
             r"\b(?:draft|prepare)\s+(?:a\s+)?(?:payment\s+)?reminder\b.*?\b(INV\d+)\b",
@@ -46,9 +59,11 @@ class OfflineLLM:
             re.IGNORECASE,
         )
         if match:
-            return _call("draft_reminder", {
-                "invoice_id": match.group(1)
-            }, self.tool_names)
+            return _call(
+                "draft_reminder",
+                {"invoice_id": match.group(1)},
+                self.tool_names,
+            )
 
         # Retrieve invoice document/details.
         match = re.search(
@@ -57,32 +72,52 @@ class OfflineLLM:
             re.IGNORECASE,
         )
         if match:
-            return _call("get_invoice_document", {
-                "invoice_id": match.group(1)
-            }, self.tool_names)
+            return _call(
+                "get_invoice_document",
+                {"invoice_id": match.group(1)},
+                self.tool_names,
+            )
 
         # Search payment promises.
-        if re.search(r"\bpayment promises?\b|\bpromises?\b", text, re.IGNORECASE):
+        if re.search(
+            r"\bpayment promises?\b|\bpromises?\b",
+            text,
+            re.IGNORECASE,
+        ):
             match = re.search(r"\b(?:INV\d+|P\d+)\b", text, re.IGNORECASE)
             query = match.group(0) if match else text.split()[-1]
-            return _call("search_payment_promises", {
-                "query": query
-            }, self.tool_names)
+            return _call(
+                "search_payment_promises",
+                {"query": query},
+                self.tool_names,
+            )
 
         # Look up payments.
         if re.search(r"\bpayment\b", text, re.IGNORECASE):
-            match = re.search(r"\b(?:INV\d+|PAY\d+)\b", text, re.IGNORECASE)
+            match = re.search(
+                r"\b(?:INV\d+|PAY\d+)\b",
+                text,
+                re.IGNORECASE,
+            )
             if match:
-                return _call("lookup_payment", {
-                    "query": match.group(0)
-                }, self.tool_names)
+                return _call(
+                    "lookup_payment",
+                    {"query": match.group(0)},
+                    self.tool_names,
+                )
 
         # Search invoices by payment status.
-        match = re.search(r"\b(overdue|unpaid|paid)\b", text, re.IGNORECASE)
+        match = re.search(
+            r"\b(overdue|unpaid|paid)\b",
+            text,
+            re.IGNORECASE,
+        )
         if match and re.search(r"\binvoices?\b", text, re.IGNORECASE):
-            return _call("search_invoices", {
-                "status": match.group(1).lower()
-            }, self.tool_names)
+            return _call(
+                "search_invoices",
+                {"status": match.group(1).lower()},
+                self.tool_names,
+            )
 
         # Look up a specific invoice.
         match = re.search(
@@ -94,9 +129,11 @@ class OfflineLLM:
             match = re.search(r"\b(INV\d+)\b", text, re.IGNORECASE)
 
         if match:
-            return _call("lookup_invoice", {
-                "query": match.group(1)
-            }, self.tool_names)
+            return _call(
+                "lookup_invoice",
+                {"query": match.group(1)},
+                self.tool_names,
+            )
 
         # Existing customer lookup.
         found = re.search(
@@ -105,9 +142,11 @@ class OfflineLLM:
             re.IGNORECASE,
         )
         if found:
-            return _call("lookup_record", {
-                "query": found.group(1).strip(" .?!")
-            }, self.tool_names)
+            return _call(
+                "lookup_record",
+                {"query": found.group(1).strip(" .?!")},
+                self.tool_names,
+            )
 
         # Existing message tool (approval is handled by the graph).
         sent = re.search(
@@ -116,10 +155,14 @@ class OfflineLLM:
             re.IGNORECASE,
         )
         if sent:
-            return _call("send_message", {
-                "to": sent.group(1),
-                "text": sent.group(2).strip(),
-            }, self.tool_names)
+            return _call(
+                "send_message",
+                {
+                    "to": sent.group(1),
+                    "text": sent.group(2).strip(),
+                },
+                self.tool_names,
+            )
 
         return AIMessage(
             content=(

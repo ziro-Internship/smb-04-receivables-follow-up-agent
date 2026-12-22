@@ -1,3 +1,4 @@
+
 from langchain_core.messages import HumanMessage
 
 from app.graph import build_graph
@@ -5,7 +6,10 @@ from app.llm import OfflineLLM
 
 
 def run(graph, thread, text):
-    return graph.invoke({"messages": [HumanMessage(content=text)]}, {"configurable": {"thread_id": thread}})
+    return graph.invoke(
+        {"messages": [HumanMessage(content=text)]},
+        {"configurable": {"thread_id": thread}},
+    )
 
 
 def test_lookup_runs_end_to_end():
@@ -29,3 +33,11 @@ def test_risky_tool_waits_for_approval():
 def test_plain_question_gets_an_answer():
     out = run(build_graph(OfflineLLM()), "t3", "hello")
     assert out["messages"][-1].content
+
+
+def test_send_reminder_requires_approval():
+    graph = build_graph(OfflineLLM())
+    out = run(graph, "t4", "send reminder for invoice INV001")
+
+    assert out["pending_action"] is not None
+    assert out["pending_action"]["name"] == "send_reminder"

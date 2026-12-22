@@ -8,10 +8,13 @@ from app.tools.example_tool import (
     send_message,
 )
 from app.tools.receivables_tools import (
+    compute_ageing,
     draft_reminder,
     get_invoice_document,
+    get_outstanding_bills,
     lookup_payment,
     search_payment_promises,
+    send_reminder,
 )
 
 TOOLS = [
@@ -23,6 +26,9 @@ TOOLS = [
     lookup_payment,
     search_payment_promises,
     get_invoice_document,
+    get_outstanding_bills,
+    compute_ageing,
+    send_reminder,
 ]
 
-NEEDS_APPROVAL = {"send_message"}
+NEEDS_APPROVAL = {"send_message", "send_reminder"}
