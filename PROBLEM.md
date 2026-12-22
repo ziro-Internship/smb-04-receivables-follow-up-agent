@@ -1,17 +1,42 @@
-# Problem & users (Day 2)
+# Problem & Users (Day 2)
 
-## Who uses this agent
-<Role, organisation type, how many of them, how tech-savvy.>
+## 1. Who uses this agent
 
-## Their pain today
-<What they do now, how long it takes, what goes wrong, what it costs.>
+This agent is designed for small and medium-sized businesses (SMBs) that sell products or services on credit.
 
-## User stories
-1. As a <user>, I want to <goal> so that <reason>.
-2. As a <user>, I want to <goal> so that <reason>.
-3. As a <user>, I want to <goal> so that <reason>.
-4. As a <user>, I want to <goal> so that <reason>.
-5. As a <user>, I want to <goal> so that <reason>.
+Main users:
+- Business owners
+- Finance managers
+- Accountants
+- Accounts receivable employees
 
-## What success looks like
-<Time or money saved, fewer mistakes, faster replies: with a number you can measure.>
+These users generally have basic computer knowledge and use Excel, email, and WhatsApp for daily work.
+
+## 2. Their pain today
+
+Businesses manually track invoices using Excel or accounting software.
+
+They spend time checking due dates and contacting customers through WhatsApp or email.
+
+This creates several problems:
+- Payment reminders may be forgotten.
+- Employees spend too much time on follow-ups.
+- Customer promises to pay are not always recorded.
+- Overdue payments are difficult to prioritize.
+- Delayed payments affect business cash flow.
+
+## 3. Five User Stories
+
+1. As a business owner, I want to view outstanding invoices so that I can track how much customers owe.
+2. As a finance manager, I want to identify overdue invoices so that I can prioritize payment follow-ups.
+3. As an accountant, I want the agent to draft WhatsApp and email reminders so that I can save time.
+4. As a business owner, I want to record customer promises to pay so that I can track expected payment dates.
+5. As a finance manager, I want to approve important customer messages before sending so that I can maintain good customer relationships.
+
+## 4. What success looks like
+
+- Reduce manual follow-up time by at least 30%.
+- Identify 100% of overdue invoices for review.
+- Reduce missed payment reminders.
+- Track customer promises to pay accurately.
+- Require human approval before sending important messages.

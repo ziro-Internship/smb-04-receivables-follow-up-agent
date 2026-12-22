@@ -1,8 +1,5 @@
-"""Two example tools. Replace them with your agent's real tools.
+"""Example tools for searching synthetic receivables data."""
 
-- lookup_record: a safe, read-only tool (searches the synthetic data in data/sample.json).
-- send_message: a risky tool (it would contact a person), so the graph asks a human first.
-"""
 import json
 from pathlib import Path
 
@@ -14,21 +11,72 @@ DATA_FILE = Path(__file__).resolve().parents[2] / "data" / "sample.json"
 def _records() -> list[dict]:
     if not DATA_FILE.exists():
         return []
-    return json.loads(DATA_FILE.read_text(encoding="utf-8"))
+
+    data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    return data.get("customers", [])
 
 
 @tool
 def lookup_record(query: str) -> str:
-    """Find records whose name or city contains the query. Returns at most 5 matches as JSON."""
+    """Find customer records by name or city. Returns at most 5 matches as JSON."""
     q = query.strip().lower()
     if not q:
         return "[]"
-    hits = [r for r in _records() if q in r.get("name", "").lower() or q in r.get("city", "").lower()]
+
+    hits = [
+        record
+        for record in _records()
+        if q in record.get("customer_name", "").lower()
+        or q in record.get("city", "").lower()
+    ]
+
     return json.dumps(hits[:5], ensure_ascii=False)
 
 
 @tool
 def send_message(to: str, text: str) -> str:
     """Send a message to a person. Needs human approval before it runs."""
-    # Day 12: connect a real channel here (WhatsApp test number, Telegram, email...).
     return f"(demo) message to {to}: {text}"
+@tool
+def lookup_invoice(query: str) -> str:
+    """Find invoices by invoice ID or customer ID. Returns at most 5 matches."""
+    q = query.strip().lower()
+    if not q:
+        return "[]"
+
+    if not DATA_FILE.exists():
+        return "[]"
+
+    data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    invoices = data.get("invoices", [])
+
+    hits = [
+        invoice
+        for invoice in invoices
+        if q in invoice.get("invoice_id", "").lower()
+        or q in invoice.get("customer_id", "").lower()
+    ]
+
+    return json.dumps(hits[:5], ensure_ascii=False)
+
+
+@tool
+def search_invoices(status: str) -> str:
+    """Search invoices by payment status. Returns at most 5 matches."""
+    q = status.strip().lower()
+    if not q:
+        return "[]"
+
+    if not DATA_FILE.exists():
+        return "[]"
+
+    data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    invoices = data.get("invoices", [])
+
+    hits = [
+        invoice
+        for invoice in invoices
+        if q == invoice.get("status", "").lower()
+    ]
+
+    return json.dumps(hits[:5], ensure_ascii=False)

@@ -1,7 +1,34 @@
-"""Your agent's tools (Days 6-7). Add each new tool to TOOLS."""
-from app.tools.example_tool import lookup_record, send_message
 
-TOOLS = [lookup_record, send_message]
+"""Your agent's tools (Days 6-7)."""
 
-# Tools that change something in the real world need a human "yes" first (Day 11).
-NEEDS_APPROVAL = {"send_message"}
+from app.tools.example_tool import (
+    lookup_invoice,
+    lookup_record,
+    search_invoices,
+    send_message,
+)
+from app.tools.receivables_tools import (
+    compute_ageing,
+    draft_reminder,
+    get_invoice_document,
+    get_outstanding_bills,
+    lookup_payment,
+    search_payment_promises,
+    send_reminder,
+)
+
+TOOLS = [
+    lookup_record,
+    send_message,
+    lookup_invoice,
+    search_invoices,
+    draft_reminder,
+    lookup_payment,
+    search_payment_promises,
+    get_invoice_document,
+    get_outstanding_bills,
+    compute_ageing,
+    send_reminder,
+]
+
+NEEDS_APPROVAL = {"send_message", "send_reminder"}
