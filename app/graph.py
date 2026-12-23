@@ -1,18 +1,15 @@
 
-"""The agent graph (Days 5, 9-11).
+"""The agent graph (Days 5, 9-11)."""
 
-    START -> agent -> (tool call?) -> approval -> tools -> agent -> ... -> END
-
-- agent: reads the conversation and retrieves relevant project documents.
-- approval: risky tools stop here until state["approved"] is True.
-- tools: runs the tool and gives the result back to the agent.
-"""
+import re
 from pathlib import Path
+from uuid import uuid4
 
 from langchain_core.messages import (
     AIMessage,
     HumanMessage,
     SystemMessage,
+    ToolMessage,
 )
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
@@ -35,15 +32,74 @@ def build_graph(llm=None, checkpointer=None):
         messages = state["messages"]
 
         # Find the latest user message.
-        user_query = next(
+        user_index = next(
             (
-                msg.content
-                for msg in reversed(messages)
-                if isinstance(msg, HumanMessage)
-                and isinstance(msg.content, str)
+                index
+                for index in range(len(messages) - 1, -1, -1)
+                if isinstance(messages[index], HumanMessage)
             ),
-            "",
+            -1,
         )
+
+        user_query = (
+            messages[user_index].content
+            if user_index >= 0
+            and isinstance(messages[user_index].content, str)
+            else ""
+        )
+
+        # Do not repeat a simple message after it was executed.
+        if any(
+            isinstance(message, ToolMessage)
+            and message.name == "send_message"
+            for message in messages[user_index + 1:]
+        ):
+            return {}
+
+        # If an existing tool call has been approved,
+        # continue to the approval node.
+        if (
+            state.get("approved")
+            and messages
+            and isinstance(messages[-1], AIMessage)
+            and messages[-1].tool_calls
+        ):
+            return {}
+
+        # Route simple messaging requests directly.
+        match = re.match(
+            r"^\s*send\s+([^:]+):\s*(.+?)\s*$",
+            user_query,
+            re.IGNORECASE,
+        )
+
+        if match:
+            recipient = match.group(1).strip()
+            message_text = match.group(2).strip()
+
+            if recipient and message_text:
+                return {
+                    "messages": [
+                        AIMessage(
+                            content=(
+                                f'I want to send "{message_text}" '
+                                f"to {recipient}. Please approve "
+                                "this action."
+                            ),
+                            tool_calls=[
+                                {
+                                    "name": "send_message",
+                                    "args": {
+                                        "to": recipient,
+                                        "text": message_text,
+                                    },
+                                    "id": uuid4().hex,
+                                    "type": "tool_call",
+                                }
+                            ],
+                        )
+                    ]
+                }
 
         # Retrieve relevant project documents.
         documents = (
@@ -52,7 +108,6 @@ def build_graph(llm=None, checkpointer=None):
             else []
         )
 
-        # Prepare retrieved document context.
         context = "\n\n".join(
             f"Source: {doc['source']}\n{doc['content']}"
             for doc in documents
@@ -69,8 +124,7 @@ def build_graph(llm=None, checkpointer=None):
                 "the documents."
             )
 
-        # Send instructions, retrieved context and chat history
-        # to the language model.
+        # Handle other requests using the language model.
         reply = model.invoke(
             [
                 SystemMessage(content=system_message),
@@ -113,80 +167,27 @@ def build_graph(llm=None, checkpointer=None):
             else "tools"
         )
 
-    # Build the LangGraph workflow.
-    g = StateGraph(AgentState)
+    graph_builder = StateGraph(AgentState)
 
-    g.add_node("agent", agent)
-    g.add_node("approval", approval)
-    g.add_node("tools", ToolNode(TOOLS))
+    graph_builder.add_node("agent", agent)
+    graph_builder.add_node("approval", approval)
+    graph_builder.add_node("tools", ToolNode(TOOLS))
 
-    g.add_edge(START, "agent")
+    graph_builder.add_edge(START, "agent")
 
-    g.add_conditional_edges(
+    graph_builder.add_conditional_edges(
         "agent",
         after_agent,
         ["approval", END],
     )
 
-    g.add_conditional_edges(
+    graph_builder.add_conditional_edges(
         "approval",
         after_approval,
         ["tools", END],
     )
+    graph_builder.add_edge("tools", "agent")
 
-    g.add_edge("tools", "agent")
-
-    return g.compile(
+    return graph_builder.compile(
         checkpointer=checkpointer or MemorySaver()
     )
-
-
-if __name__ == "__main__":
-    from dotenv import load_dotenv
-
-    load_dotenv()
-
-    graph = build_graph()
-
-    config = {
-        "configurable": {
-            "thread_id": "cli"
-        }
-    }
-
-    print("Type a message (Ctrl+C to stop).")
-
-    while True:
-        out = graph.invoke(
-            {
-                "messages": [
-                    HumanMessage(content=input("> "))
-                ]
-            },
-            config,
-        )
-
-        if out.get("pending_action"):
-            print(
-                f"Needs your approval: {out['pending_action']}"
-            )
-
-            if input("Approve? (y/n) ").strip().lower() == "y":
-                graph.update_state(
-                    config,
-                    {"approved": True},
-                    as_node="agent",
-                )
-
-                out = graph.invoke(None, config)
-
-            else:
-                graph.update_state(
-                    config,
-                    {"pending_action": None},
-                )
-
-                print("Okay, cancelled.")
-                continue
-
-        print(out["messages"][-1].content)
