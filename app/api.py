@@ -2,7 +2,7 @@
 """HTTP API for your agent (Day 12). Run: uvicorn app.api:app --reload"""
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from langchain_core.messages import HumanMessage, ToolMessage
 from pydantic import BaseModel, Field
 
@@ -56,10 +56,24 @@ def approve(body: ApproveIn):
         }
     }
 
+    current_state = graph.get_state(config)
+    values = current_state.values
+
+    pending_action = values.get("pending_action")
+
+    if not pending_action:
+        raise HTTPException(
+            status_code=400,
+            detail="No action is waiting for approval.",
+        )
+
     if not body.approve:
         graph.update_state(
             config,
-            {"pending_action": None},
+            {
+                "pending_action": None,
+                "approved": False,
+            },
         )
 
         return {
@@ -67,7 +81,6 @@ def approve(body: ApproveIn):
             "pending_action": None,
         }
 
-    # Approve and execute the waiting tool call.
     graph.update_state(
         config,
         {"approved": True},
@@ -76,7 +89,6 @@ def approve(body: ApproveIn):
 
     out = graph.invoke(None, config)
 
-    # Return the actual tool result instead of Gemini's paraphrase.
     tool_messages = [
         message
         for message in out["messages"]
