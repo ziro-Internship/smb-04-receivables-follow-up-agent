@@ -1,8 +1,9 @@
 
-"""HTTP API for your agent (Day 12). Run: uvicorn app.api:app --reload"""
+"""HTTP API for your agent (Day 12)."""
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from langchain_core.messages import HumanMessage, ToolMessage
 from pydantic import BaseModel, Field
 
@@ -31,11 +32,7 @@ def health():
 
 @app.post("/chat")
 def chat(body: ChatIn):
-    config = {
-        "configurable": {
-            "thread_id": body.thread_id
-        }
-    }
+    config = {"configurable": {"thread_id": body.thread_id}}
 
     out = graph.invoke(
         {"messages": [HumanMessage(content=body.message)]},
@@ -50,16 +47,10 @@ def chat(body: ChatIn):
 
 @app.post("/approve")
 def approve(body: ApproveIn):
-    config = {
-        "configurable": {
-            "thread_id": body.thread_id
-        }
-    }
+    config = {"configurable": {"thread_id": body.thread_id}}
 
     current_state = graph.get_state(config)
-    values = current_state.values
-
-    pending_action = values.get("pending_action")
+    pending_action = current_state.values.get("pending_action")
 
     if not pending_action:
         raise HTTPException(
@@ -70,12 +61,8 @@ def approve(body: ApproveIn):
     if not body.approve:
         graph.update_state(
             config,
-            {
-                "pending_action": None,
-                "approved": False,
-            },
+            {"pending_action": None, "approved": False},
         )
-
         return {
             "reply": "Okay, I won't do that.",
             "pending_action": None,
@@ -95,12 +82,20 @@ def approve(body: ApproveIn):
         if isinstance(message, ToolMessage)
     ]
 
-    if tool_messages:
-        reply = tool_messages[-1].content
-    else:
-        reply = out["messages"][-1].content
+    reply = (
+        tool_messages[-1].content
+        if tool_messages
+        else out["messages"][-1].content
+    )
 
     return {
         "reply": reply,
         "pending_action": out.get("pending_action"),
     }
+
+
+app.mount(
+    "/",
+    StaticFiles(directory="app/static", html=True),
+    name="static",
+)
