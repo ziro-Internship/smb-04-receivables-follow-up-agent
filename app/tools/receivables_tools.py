@@ -67,7 +67,10 @@ def draft_reminder(invoice_id: str) -> str:
 
 @tool
 def lookup_payment(query: str) -> str:
-    """Find payment records by payment ID or invoice ID."""
+    """Find payment TRANSACTION records by payment ID or invoice ID.
+Use ONLY when the user asks for actual payment transaction details.
+Do NOT use this tool to check whether an invoice is paid or unpaid.
+For invoice status and outstanding balance, use lookup_invoice instead."""
     q = query.strip().lower()
 
     if not q:

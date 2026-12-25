@@ -1,0 +1,182 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receivables Follow-up Agent</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 30px;
+        }
+        .container {
+            max-width: 700px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px #00000015;
+        }
+        h2 { color: #243b53; }
+        #chat {
+            height: 350px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+        }
+        .message { margin: 12px 0; line-height: 1.5; }
+        .user { color: #1769aa; }
+        .agent { color: #237a45; }
+        input {
+            width: 75%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        button {
+            padding: 12px 16px;
+            margin: 5px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: #1769aa;
+            color: white;
+        }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        #approval { margin-top: 15px; }
+        #status { color: #666; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Receivables Follow-up Agent</h2>
+        <p>Ask questions about outstanding invoices and payment follow-ups.</p>
+
+        <div id="chat">
+            <div class="message agent">
+                <strong>Agent:</strong> Hello! How can I help you today?
+            </div>
+        </div>
+
+        <input id="message" type="text" placeholder="Type your message...">
+        <button id="send" onclick="sendMessage()">Send</button>
+
+        <div id="status"></div>
+        <div id="approval"></div>
+    </div>
+
+    <script>
+        const threadId = "web-chat-" + Date.now();
+
+        function addMessage(sender, message, className) {
+            const chat = document.getElementById("chat");
+            const div = document.createElement("div");
+            div.className = "message " + className;
+
+            const heading = document.createElement("strong");
+            heading.textContent = sender + ": ";
+            div.appendChild(heading);
+
+            const content = document.createElement("span");
+            content.textContent = typeof message === "string"
+                ? message
+                : JSON.stringify(message);
+            div.appendChild(content);
+
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById("message");
+            const button = document.getElementById("send");
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            addMessage("You", message, "user");
+            input.value = "";
+            button.disabled = true;
+            document.getElementById("status").textContent = "Agent is thinking...";
+            document.getElementById("approval").replaceChildren();
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({
+                        thread_id: threadId,
+                        message: message
+                    })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail || "Request failed");
+
+                addMessage("Agent", data.reply, "agent");
+
+                if (data.pending_action) {
+                    showApproval();
+                }
+            } catch (error) {
+                addMessage("Error", error.message, "agent");
+            } finally {
+                button.disabled = false;
+                document.getElementById("status").textContent = "";
+            }
+        }
+
+        function showApproval() {
+            const area = document.getElementById("approval");
+            area.replaceChildren();
+
+            const notice = document.createElement("p");
+            notice.textContent = "This action requires your approval.";
+            area.appendChild(notice);
+
+            const approveButton = document.createElement("button");
+            approveButton.textContent = "Approve";
+            approveButton.onclick = () => submitApproval(true);
+            area.appendChild(approveButton);
+
+            const rejectButton = document.createElement("button");
+            rejectButton.textContent = "Reject";
+            rejectButton.style.background = "#b42318";
+            rejectButton.onclick = () => submitApproval(false);
+            area.appendChild(rejectButton);
+        }
+
+        async function submitApproval(approve) {
+            const area = document.getElementById("approval");
+            area.replaceChildren();
+
+            try {
+                const response = await fetch("/approve", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({
+                        thread_id: threadId,
+                        approve: approve
+                    })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail || "Approval failed");
+
+                addMessage("Agent", data.reply, "agent");
+            } catch (error) {
+                addMessage("Error", error.message, "agent");
+            }
+        }
+
+        document.getElementById("message").addEventListener("keydown", event => {
+            if (event.key === "Enter") sendMessage();
+        });
+    </script>
+</body>
+</html>

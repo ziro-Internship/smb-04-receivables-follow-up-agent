@@ -92,7 +92,21 @@ class OfflineLLM:
                 self.tool_names,
             )
 
-        # Look up payments.
+        # Check invoice status and outstanding balance first.
+        if re.search(
+            r"\b(invoice|status|outstanding|balance|unpaid|paid)\b",
+            text,
+            re.IGNORECASE,
+        ):
+            match = re.search(r"\bINV\d+\b", text, re.IGNORECASE)
+            if match:
+                return _call(
+                    "lookup_invoice",
+                    {"query": match.group(0)},
+                    self.tool_names,
+                )
+
+        # Look up actual payment transactions.
         if re.search(r"\bpayment\b", text, re.IGNORECASE):
             match = re.search(
                 r"\b(?:INV\d+|PAY\d+)\b",
