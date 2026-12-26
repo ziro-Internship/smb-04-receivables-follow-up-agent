@@ -1,5 +1,5 @@
 
-"""The agent graph (Days 5, 9-11)."""
+"""The agent graph (Days 5, 9-11, 13)."""
 
 import re
 from pathlib import Path
@@ -11,6 +11,7 @@ from langchain_core.messages import (
     SystemMessage,
     ToolMessage,
 )
+from langchain_core.runnables import RunnableLambda
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
@@ -27,6 +28,15 @@ SYSTEM_PROMPT = (
 
 def build_graph(llm=None, checkpointer=None):
     model = (llm or get_llm()).bind_tools(TOOLS)
+
+    # Retry failed model calls up to 3 times.
+    model_with_retry = RunnableLambda(
+        lambda messages: model.invoke(messages)
+    ).with_retry(
+        stop_after_attempt=3,
+        wait_exponential_jitter=True,
+        retry_if_exception_type=(Exception,),
+    )
 
     def agent(state: AgentState):
         messages = state["messages"]
@@ -47,6 +57,16 @@ def build_graph(llm=None, checkpointer=None):
             and isinstance(messages[user_index].content, str)
             else ""
         )
+
+        # Handle empty or whitespace-only messages.
+        if not user_query.strip():
+            return {
+                "messages": [
+                    AIMessage(
+                        content="Please enter a message so I can help you."
+                    )
+                ]
+            }
 
         # Do not repeat a simple message after it was executed.
         if any(
@@ -124,8 +144,8 @@ def build_graph(llm=None, checkpointer=None):
                 "the documents."
             )
 
-        # Handle other requests using the language model.
-        reply = model.invoke(
+        # Invoke the model with retry support.
+        reply = model_with_retry.invoke(
             [
                 SystemMessage(content=system_message),
                 *messages,

@@ -1,5 +1,7 @@
 
-"""HTTP API for your agent (Day 12)."""
+"""HTTP API for the receivables agent (Days 12-13)."""
+
+import logging
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
@@ -10,6 +12,9 @@ from pydantic import BaseModel, Field
 from app.graph import build_graph
 
 load_dotenv()
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Agent API")
 graph = build_graph()
@@ -34,64 +39,86 @@ def health():
 def chat(body: ChatIn):
     config = {"configurable": {"thread_id": body.thread_id}}
 
-    out = graph.invoke(
-        {"messages": [HumanMessage(content=body.message)]},
-        config,
-    )
+    try:
+        out = graph.invoke(
+            {"messages": [HumanMessage(content=body.message)]},
+            config,
+        )
 
-    return {
-        "reply": out["messages"][-1].content,
-        "pending_action": out.get("pending_action"),
-    }
+        return {
+            "reply": out["messages"][-1].content,
+            "pending_action": out.get("pending_action"),
+        }
+
+    except Exception as exc:
+        logger.exception("Chat request failed")
+
+        raise HTTPException(
+            status_code=503,
+            detail="The assistant is temporarily unavailable. Please try again.",
+        ) from exc
 
 
 @app.post("/approve")
 def approve(body: ApproveIn):
     config = {"configurable": {"thread_id": body.thread_id}}
 
-    current_state = graph.get_state(config)
-    pending_action = current_state.values.get("pending_action")
+    try:
+        current_state = graph.get_state(config)
+        pending_action = current_state.values.get("pending_action")
 
-    if not pending_action:
-        raise HTTPException(
-            status_code=400,
-            detail="No action is waiting for approval.",
-        )
+        if not pending_action:
+            raise HTTPException(
+                status_code=400,
+                detail="No action is waiting for approval.",
+            )
 
-    if not body.approve:
+        if not body.approve:
+            graph.update_state(
+                config,
+                {"pending_action": None, "approved": False},
+            )
+
+            return {
+                "reply": "Okay, I won't do that.",
+                "pending_action": None,
+            }
+
         graph.update_state(
             config,
-            {"pending_action": None, "approved": False},
+            {"approved": True},
+            as_node="agent",
         )
+
+        out = graph.invoke(None, config)
+
+        tool_messages = [
+            message
+            for message in out["messages"]
+            if isinstance(message, ToolMessage)
+        ]
+
+        reply = (
+            tool_messages[-1].content
+            if tool_messages
+            else out["messages"][-1].content
+        )
+
         return {
-            "reply": "Okay, I won't do that.",
-            "pending_action": None,
+            "reply": reply,
+            "pending_action": out.get("pending_action"),
         }
 
-    graph.update_state(
-        config,
-        {"approved": True},
-        as_node="agent",
-    )
+    except HTTPException:
+        raise
 
-    out = graph.invoke(None, config)
+    except Exception as exc:
+        logger.exception("Approval request failed")
 
-    tool_messages = [
-        message
-        for message in out["messages"]
-        if isinstance(message, ToolMessage)
-    ]
-
-    reply = (
-        tool_messages[-1].content
-        if tool_messages
-        else out["messages"][-1].content
-    )
-
-    return {
-        "reply": reply,
-        "pending_action": out.get("pending_action"),
-    }
+        raise HTTPException(
+            status_code=503,
+            detail="The approval request could not be completed. Please try again.",
+        ) from exc
 
 
 app.mount(

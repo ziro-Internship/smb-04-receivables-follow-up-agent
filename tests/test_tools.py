@@ -1,4 +1,8 @@
+
 import json
+
+import app.tools.example_tool as example_tools
+import app.tools.receivables_tools as receivables_tools
 
 from app.tools.example_tool import (
     DATA_FILE,
@@ -16,6 +20,7 @@ from app.tools.receivables_tools import (
     search_payment_promises,
     send_reminder,
 )
+
 
 # Day 6 tests
 
@@ -157,3 +162,144 @@ def test_send_reminder_demo():
     assert result["invoice_id"] == invoice["invoice_id"]
     assert result["status"] == "approved_demo_reminder_processed"
     assert result["message"]
+
+
+# Day 13: Error handling and edge-case tests
+
+def test_example_tool_handles_corrupted_json(tmp_path, monkeypatch):
+    bad_file = tmp_path / "broken.json"
+    bad_file.write_text("{invalid json", encoding="utf-8")
+
+    monkeypatch.setattr(example_tools, "DATA_FILE", bad_file)
+
+    assert example_tools.lookup_record.invoke(
+        {"query": "Hyderabad"}
+    ) == "[]"
+
+
+def test_example_tool_handles_non_dictionary_json(tmp_path, monkeypatch):
+    bad_file = tmp_path / "wrong_format.json"
+    bad_file.write_text("[]", encoding="utf-8")
+
+    monkeypatch.setattr(example_tools, "DATA_FILE", bad_file)
+
+    assert example_tools.lookup_record.invoke(
+        {"query": "Hyderabad"}
+    ) == "[]"
+
+
+def test_receivables_tool_handles_corrupted_json(tmp_path, monkeypatch):
+    bad_file = tmp_path / "broken.json"
+    bad_file.write_text("{invalid json", encoding="utf-8")
+
+    monkeypatch.setattr(receivables_tools, "DATA_FILE", bad_file)
+
+    assert receivables_tools.lookup_payment.invoke(
+        {"query": "PAY001"}
+    ) == "[]"
+
+
+def test_compute_ageing_handles_invalid_amount(tmp_path, monkeypatch):
+    data_file = tmp_path / "sample.json"
+    data_file.write_text(
+        json.dumps({
+            "invoices": [{
+                "invoice_id": "INV999",
+                "amount_inr": "invalid",
+                "paid_amount_inr": 100,
+            }]
+        }),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(receivables_tools, "DATA_FILE", data_file)
+
+    result = receivables_tools.compute_ageing.invoke(
+        {"invoice_id": "INV999"}
+    )
+
+    assert result == "Invoice contains invalid amount data."
+
+
+def test_compute_ageing_handles_invalid_due_date(tmp_path, monkeypatch):
+    data_file = tmp_path / "sample.json"
+    data_file.write_text(
+        json.dumps({
+            "invoices": [{
+                "invoice_id": "INV998",
+                "amount_inr": 1000,
+                "paid_amount_inr": 0,
+                "due_date": "not-a-date",
+            }]
+        }),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(receivables_tools, "DATA_FILE", data_file)
+
+    result = receivables_tools.compute_ageing.invoke(
+        {"invoice_id": "INV998"}
+    )
+
+    assert result == "Invoice contains an invalid due date."
+
+
+def test_receivables_tool_handles_missing_invoice():
+    result = receivables_tools.draft_reminder.invoke(
+        {"invoice_id": "DOES_NOT_EXIST"}
+    )
+
+    assert result == "Invoice not found."
+
+
+def test_get_outstanding_bills_handles_incomplete_records(
+    tmp_path, monkeypatch
+):
+    data_file = tmp_path / "sample.json"
+    data_file.write_text(
+        json.dumps({
+            "invoices": [
+                {"invoice_id": "INV001"},
+                {
+                    "invoice_id": "INV002",
+                    "amount_inr": 1000,
+                    "paid_amount_inr": 200,
+                },
+            ]
+        }),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(receivables_tools, "DATA_FILE", data_file)
+
+    result = json.loads(
+        receivables_tools.get_outstanding_bills.invoke({})
+    )
+
+    assert len(result) == 1
+    assert result[0]["invoice_id"] == "INV002"
+    assert result[0]["outstanding_amount_inr"] == 800
+
+
+def test_draft_reminder_handles_missing_customer(tmp_path, monkeypatch):
+    data_file = tmp_path / "sample.json"
+    data_file.write_text(
+        json.dumps({
+            "invoices": [{
+                "invoice_id": "INV003",
+                "customer_id": "C999",
+                "amount_inr": 1000,
+                "paid_amount_inr": 0,
+            }],
+            "customers": [],
+        }),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(receivables_tools, "DATA_FILE", data_file)
+
+    result = receivables_tools.draft_reminder.invoke(
+        {"invoice_id": "INV003"}
+    )
+
+    assert result == "Customer not found."

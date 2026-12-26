@@ -1,3 +1,4 @@
+
 """Example tools for searching synthetic receivables data."""
 
 import json
@@ -8,26 +9,44 @@ from langchain_core.tools import tool
 DATA_FILE = Path(__file__).resolve().parents[2] / "data" / "sample.json"
 
 
-def _records() -> list[dict]:
-    if not DATA_FILE.exists():
+def _load_data() -> dict:
+    """Load JSON data safely. Return an empty dictionary on file errors."""
+    try:
+        data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return {}
+
+    return data if isinstance(data, dict) else {}
+
+
+def _records(section: str) -> list[dict]:
+    """Return valid dictionary records from a data section."""
+    records = _load_data().get(section, [])
+
+    if not isinstance(records, list):
         return []
 
-    data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
-    return data.get("customers", [])
+    return [record for record in records if isinstance(record, dict)]
+
+
+def _text(value) -> str:
+    """Convert a value to searchable text safely."""
+    return value.lower() if isinstance(value, str) else ""
 
 
 @tool
 def lookup_record(query: str) -> str:
-    """Find customer records by name or city. Returns at most 5 matches as JSON."""
+    """Find customer records by name or city. Returns at most 5 matches."""
     q = query.strip().lower()
+
     if not q:
         return "[]"
 
     hits = [
         record
-        for record in _records()
-        if q in record.get("customer_name", "").lower()
-        or q in record.get("city", "").lower()
+        for record in _records("customers")
+        if q in _text(record.get("customer_name"))
+        or q in _text(record.get("city"))
     ]
 
     return json.dumps(hits[:5], ensure_ascii=False)
@@ -37,24 +56,21 @@ def lookup_record(query: str) -> str:
 def send_message(to: str, text: str) -> str:
     """Send a message to a person. Needs human approval before it runs."""
     return f"(demo) message to {to}: {text}"
+
+
 @tool
 def lookup_invoice(query: str) -> str:
     """Find invoices by invoice ID or customer ID. Returns at most 5 matches."""
     q = query.strip().lower()
+
     if not q:
         return "[]"
 
-    if not DATA_FILE.exists():
-        return "[]"
-
-    data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
-    invoices = data.get("invoices", [])
-
     hits = [
         invoice
-        for invoice in invoices
-        if q in invoice.get("invoice_id", "").lower()
-        or q in invoice.get("customer_id", "").lower()
+        for invoice in _records("invoices")
+        if q in _text(invoice.get("invoice_id"))
+        or q in _text(invoice.get("customer_id"))
     ]
 
     return json.dumps(hits[:5], ensure_ascii=False)
@@ -64,19 +80,14 @@ def lookup_invoice(query: str) -> str:
 def search_invoices(status: str) -> str:
     """Search invoices by payment status. Returns at most 5 matches."""
     q = status.strip().lower()
+
     if not q:
         return "[]"
 
-    if not DATA_FILE.exists():
-        return "[]"
-
-    data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
-    invoices = data.get("invoices", [])
-
     hits = [
         invoice
-        for invoice in invoices
-        if q == invoice.get("status", "").lower()
+        for invoice in _records("invoices")
+        if q == _text(invoice.get("status"))
     ]
 
     return json.dumps(hits[:5], ensure_ascii=False)
