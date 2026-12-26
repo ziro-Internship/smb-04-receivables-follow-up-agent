@@ -242,9 +242,11 @@ def compute_ageing(invoice_id: str) -> str:
 
     try:
         if not isinstance(due_date_value, str):
-            raise ValueError("Missing due date")
+            raise TypeError("Missing or invalid due date")
+
         due_date = date.fromisoformat(due_date_value)
-    except ValueError:
+
+    except (TypeError, ValueError):
         return "Invoice contains an invalid due date."
 
     days_overdue = max((date.today() - due_date).days, 0)

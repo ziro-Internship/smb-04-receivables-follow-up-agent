@@ -2,8 +2,7 @@
 import json
 
 import app.tools.example_tool as example_tools
-import app.tools.receivables_tools as receivables_tools
-
+from app.tools import receivables_tools
 from app.tools.example_tool import (
     DATA_FILE,
     lookup_invoice,
@@ -20,7 +19,6 @@ from app.tools.receivables_tools import (
     search_payment_promises,
     send_reminder,
 )
-
 
 # Day 6 tests
 
