@@ -60,6 +60,7 @@ def build_graph(llm=None, checkpointer=None):
 
         # Handle empty or whitespace-only messages.
         if not user_query.strip():
+
             return {
                 "messages": [
                     AIMessage(

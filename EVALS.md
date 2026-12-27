@@ -1,8 +1,37 @@
-# Evals (Days 14-15)
+﻿# Day 14 - Evaluation Report
 
-Test conversations: `evals/conversations.yaml` (aim for 20+). Run `python evals/run_evals.py`.
+## Overview
 
-| Run | Date | Pass rate | Main failures | Fix |
-|---|---|---|---|---|
-| v1 | | | | |
-| v2 (after tracing) | | | | |
+The Receivables Follow-up Agent was evaluated using 22 scripted test conversations.
+
+- Total test cases: 22
+- Passed: 22
+- Failed: 0
+- Pass rate: 100%
+
+## Test Coverage
+
+- Customer and city lookup
+- Invoice lookup by invoice ID and customer ID
+- Invoice document retrieval
+- Payment lookup and payment promise searches
+- Payment reminder drafting
+- Human approval before sending reminders
+- Paid, unpaid, and overdue invoice searches
+- Small-talk and unknown request handling
+
+## Test Results
+
+All 22 scripted conversations passed using OfflineLLM for deterministic local evaluation.
+
+Detailed results are available in `evals/report.md`.
+
+## How to Run
+
+Run this command from the project root:
+
+    python evals/run_evals.py
+
+## Conclusion
+
+All 22 evaluation cases passed successfully, achieving a 100% pass rate in the local scripted evaluation.

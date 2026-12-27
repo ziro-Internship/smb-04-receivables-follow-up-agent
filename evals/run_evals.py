@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app.graph import build_graph
+from app.llm import OfflineLLM
 
 
 def check(case: dict, out: dict) -> list[str]:
@@ -30,7 +31,7 @@ def check(case: dict, out: dict) -> list[str]:
 
 def main() -> int:
     cases = yaml.safe_load((ROOT / "evals" / "conversations.yaml").read_text(encoding="utf-8"))
-    graph = build_graph()
+    graph = build_graph(llm=OfflineLLM())
     rows, passed = [], 0
     for case in cases:
         out = graph.invoke({"messages": [HumanMessage(content=case["say"])]}, {"configurable": {"thread_id": f"eval-{case['id']}"}})

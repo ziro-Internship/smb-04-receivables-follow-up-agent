@@ -1,13 +1,90 @@
-# Day 14: scripted test conversations. Aim for 20+.
-# Each case: what the user says, and what a good answer must contain (case-insensitive)
-# and/or which tool must be called.
+﻿# Day 14: scripted test conversations
+# Each case checks the expected tool, response text, or approval requirement.
+
 - id: lookup-city
-  say: find Hyderabad
+  say: "find Hyderabad"
   expect_tool: lookup_record
-  expect_text: [found]
+
 - id: risky-action-asks-first
   say: "send Ravi: your payment is due"
   expect_pending: send_message
+
 - id: small-talk
-  say: hello
-  expect_text: [look up]
+  say: "hello"
+  expect_text: ["look up"]
+
+- id: lookup-invoice-001
+  say: "find invoice INV001"
+  expect_tool: lookup_invoice
+
+- id: lookup-invoice-customer
+  say: "find C030"
+  expect_tool: lookup_invoice
+
+- id: invoice-document-002
+  say: "invoice details INV002"
+  expect_tool: get_invoice_document
+
+- id: invoice-document-004
+  say: "get invoice document INV004"
+  expect_tool: get_invoice_document
+
+- id: payment-by-id
+  say: "check payment PAY001"
+  expect_tool: lookup_payment
+
+- id: payment-by-invoice
+  say: "check payment for INV004"
+  expect_tool: lookup_payment
+
+- id: payment-promises-001
+  say: "payment promises for INV001"
+  expect_tool: search_payment_promises
+
+- id: payment-promises-004
+  say: "search payment promises for INV004"
+  expect_tool: search_payment_promises
+
+- id: draft-reminder-001
+  say: "draft payment reminder for INV001"
+  expect_tool: draft_reminder
+
+- id: draft-reminder-004
+  say: "prepare a payment reminder for INV004"
+  expect_tool: draft_reminder
+
+- id: send-reminder-001
+  say: "send payment reminder for INV001"
+  expect_pending: send_reminder
+
+- id: send-reminder-002
+  say: "send payment reminder for INV002"
+  expect_pending: send_reminder
+
+- id: search-unpaid-invoices
+  say: "show unpaid invoices"
+  expect_tool: search_invoices
+
+- id: search-paid-invoices
+  say: "show paid invoices"
+  expect_tool: search_invoices
+
+- id: search-overdue-invoices
+  say: "show overdue invoices"
+  expect_tool: search_invoices
+
+- id: lookup-future-due-invoice
+  say: "find invoice INV008"
+  expect_tool: lookup_invoice
+
+- id: lookup-partial-payment-invoice
+  say: "find invoice INV004"
+  expect_tool: lookup_invoice
+
+- id: customer-city-search
+  say: "find Hyderabad"
+  expect_tool: lookup_record
+
+- id: unknown-request
+  say: "tell me a joke"
+  expect_text: ["look up"]

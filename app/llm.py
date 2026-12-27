@@ -133,9 +133,9 @@ class OfflineLLM:
                 self.tool_names,
             )
 
-        # Look up a specific invoice.
+        # Look up a specific invoice or customer ID.
         match = re.search(
-            r"\b(?:find|look\s*up|search)\s+(?:the\s+)?invoice\s+((?:INV|C)\d+)\b",
+            r"\b(?:find|look\s*up|search)\s+(?:the\s+)?(?:invoice\s+)?((?:INV|C)\d+)\b",
             text,
             re.IGNORECASE,
         )
