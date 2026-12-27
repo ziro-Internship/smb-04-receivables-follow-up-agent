@@ -301,3 +301,228 @@ def test_draft_reminder_handles_missing_customer(tmp_path, monkeypatch):
     )
 
     assert result == "Customer not found."
+
+
+# Day 15: Test all invoice ageing groups
+
+def test_compute_ageing_groups(tmp_path, monkeypatch):
+    from datetime import date, timedelta
+
+    today = date.today()
+
+    data = {
+        "invoices": [
+            {
+                "invoice_id": "INV001",
+                "amount_inr": 1000,
+                "paid_amount_inr": 0,
+                "due_date": (today - timedelta(days=10)).isoformat(),
+            },
+            {
+                "invoice_id": "INV002",
+                "amount_inr": 2000,
+                "paid_amount_inr": 0,
+                "due_date": (today - timedelta(days=45)).isoformat(),
+            },
+            {
+                "invoice_id": "INV003",
+                "amount_inr": 3000,
+                "paid_amount_inr": 0,
+                "due_date": (today - timedelta(days=75)).isoformat(),
+            },
+            {
+                "invoice_id": "INV004",
+                "amount_inr": 4000,
+                "paid_amount_inr": 0,
+                "due_date": (today - timedelta(days=120)).isoformat(),
+            },
+            {
+                "invoice_id": "INV005",
+                "amount_inr": 5000,
+                "paid_amount_inr": 0,
+                "due_date": (today + timedelta(days=10)).isoformat(),
+            },
+        ]
+    }
+
+    data_file = tmp_path / "sample.json"
+    data_file.write_text(json.dumps(data), encoding="utf-8")
+
+    monkeypatch.setattr(receivables_tools, "DATA_FILE", data_file)
+
+    result = json.loads(compute_ageing.invoke({}))
+    groups = result["ageing_groups"]
+
+    assert groups["0-30 days"]["invoice_count"] == 1
+    assert groups["31-60 days"]["invoice_count"] == 1
+    assert groups["61-90 days"]["invoice_count"] == 1
+    assert groups["Above 90 days"]["invoice_count"] == 1
+    assert groups["Not yet overdue"]["invoice_count"] == 1
+
+    assert result["total_outstanding_invoices"] == 5
+    assert result["errors"] == []
+
+def test_log_promise_to_pay_success(tmp_path, monkeypatch):
+    import json
+    from datetime import date, timedelta
+
+    data = {
+        "invoices": [
+            {
+                "invoice_id": "INV001",
+                "customer_id": "C001",
+                "amount_inr": 5000,
+                "paid_amount_inr": 1000,
+                "due_date": (date.today() - timedelta(days=10)).isoformat(),
+            }
+        ],
+        "payment_promises": [],
+    }
+
+    data_file = tmp_path / "sample.json"
+    data_file.write_text(json.dumps(data), encoding="utf-8")
+    monkeypatch.setattr(receivables_tools, "DATA_FILE", data_file)
+
+    promised_date = (date.today() + timedelta(days=5)).isoformat()
+
+    result = json.loads(
+        receivables_tools.log_promise_to_pay.invoke(
+            {
+                "invoice_id": "INV001",
+                "promised_date": promised_date,
+                "note": "Customer confirmed payment.",
+            }
+        )
+    )
+
+    assert result["message"] == "Payment promise recorded successfully."
+    assert result["promise"]["promise_id"] == "PR001"
+    assert result["promise"]["invoice_id"] == "INV001"
+    assert result["promise"]["promised_date"] == promised_date
+    assert result["promise"]["promise_status"] == "pending"
+
+    saved_data = json.loads(data_file.read_text(encoding="utf-8"))
+    assert len(saved_data["payment_promises"]) == 1
+
+
+def test_log_promise_to_pay_invalid_date(tmp_path, monkeypatch):
+    import json
+
+    data = {
+        "invoices": [
+            {
+                "invoice_id": "INV001",
+                "amount_inr": 5000,
+                "paid_amount_inr": 0,
+            }
+        ],
+        "payment_promises": [],
+    }
+
+    data_file = tmp_path / "sample.json"
+    data_file.write_text(json.dumps(data), encoding="utf-8")
+    monkeypatch.setattr(receivables_tools, "DATA_FILE", data_file)
+
+    result = receivables_tools.log_promise_to_pay.invoke(
+        {
+            "invoice_id": "INV001",
+            "promised_date": "not-a-date",
+        }
+    )
+
+    assert result == "Invalid promised date. Use YYYY-MM-DD format."
+
+
+def test_log_promise_to_pay_unknown_invoice(tmp_path, monkeypatch):
+    import json
+
+    data = {"invoices": [], "payment_promises": []}
+
+    data_file = tmp_path / "sample.json"
+    data_file.write_text(json.dumps(data), encoding="utf-8")
+    monkeypatch.setattr(receivables_tools, "DATA_FILE", data_file)
+
+    result = receivables_tools.log_promise_to_pay.invoke(
+        {
+            "invoice_id": "UNKNOWN",
+            "promised_date": "2027-01-10",
+        }
+    )
+
+    assert result == "Invoice not found."
+
+
+def test_create_payment_link_success(tmp_path, monkeypatch):
+    import json
+
+    data = {
+        "invoices": [
+            {
+                "invoice_id": "INV100",
+                "amount_inr": 5000,
+                "paid_amount_inr": 1500,
+            }
+        ],
+        "payment_promises": [],
+    }
+
+    data_file = tmp_path / "sample.json"
+    data_file.write_text(json.dumps(data), encoding="utf-8")
+    monkeypatch.setattr(receivables_tools, "DATA_FILE", data_file)
+
+    result = json.loads(
+        receivables_tools.create_payment_link.invoke(
+            {"invoice_id": "INV100"}
+        )
+    )
+
+    assert result["invoice_id"] == "INV100"
+    assert result["outstanding_amount_inr"] == 3500
+    assert result["status"] == "demo_link_created"
+    assert "amount=3500.00" in result["payment_url"]
+    assert result["payment_url"].startswith(
+        "https://payments.example.test/"
+    )
+
+
+def test_create_payment_link_fully_paid(tmp_path, monkeypatch):
+    import json
+
+    data = {
+        "invoices": [
+            {
+                "invoice_id": "INV101",
+                "amount_inr": 5000,
+                "paid_amount_inr": 5000,
+            }
+        ],
+        "payment_promises": [],
+    }
+
+    data_file = tmp_path / "sample.json"
+    data_file.write_text(json.dumps(data), encoding="utf-8")
+    monkeypatch.setattr(receivables_tools, "DATA_FILE", data_file)
+
+    result = receivables_tools.create_payment_link.invoke(
+        {"invoice_id": "INV101"}
+    )
+
+    assert result == (
+        "This invoice is already fully paid. No payment link is needed."
+    )
+
+
+def test_create_payment_link_unknown_invoice(tmp_path, monkeypatch):
+    import json
+
+    data = {"invoices": [], "payment_promises": []}
+
+    data_file = tmp_path / "sample.json"
+    data_file.write_text(json.dumps(data), encoding="utf-8")
+    monkeypatch.setattr(receivables_tools, "DATA_FILE", data_file)
+
+    result = receivables_tools.create_payment_link.invoke(
+        {"invoice_id": "UNKNOWN"}
+    )
+
+    assert result == "Invoice not found."

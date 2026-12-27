@@ -19,6 +19,18 @@ def _load_data() -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def _save_data(data: dict) -> bool:
+    """Save receivables data safely."""
+    try:
+        DATA_FILE.write_text(
+            json.dumps(data, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        return True
+    except OSError:
+        return False
+
+
 def _records(section: str) -> list[dict]:
     """Return valid dictionary records from a data section."""
     records = _load_data().get(section, [])
@@ -38,7 +50,8 @@ def _find_invoice(invoice_id: str):
 
     return next(
         (
-            item for item in _records("invoices")
+            item
+            for item in _records("invoices")
             if isinstance(item.get("invoice_id"), str)
             and item["invoice_id"].lower() == target
         ),
@@ -82,7 +95,8 @@ def _find_customer(invoice):
 
     return next(
         (
-            item for item in _records("customers")
+            item
+            for item in _records("customers")
             if item.get("customer_id") == customer_id
         ),
         None,
@@ -137,6 +151,9 @@ def draft_reminder(invoice_id: str) -> str:
 @tool
 def lookup_payment(query: str) -> str:
     """Find payment transactions by payment ID or invoice ID."""
+    if not isinstance(query, str):
+        return "[]"
+
     q = query.strip().lower()
 
     if not q:
@@ -155,6 +172,9 @@ def lookup_payment(query: str) -> str:
 @tool
 def search_payment_promises(query: str) -> str:
     """Find payment promises by promise ID, invoice ID, status, or date."""
+    if not isinstance(query, str):
+        return "[]"
+
     q = query.strip().lower()
 
     if not q:
@@ -216,50 +236,156 @@ def get_outstanding_bills() -> str:
 
 
 @tool
-def compute_ageing(invoice_id: str) -> str:
-    """Calculate how many days an outstanding invoice is overdue."""
-    invoice = _find_invoice(invoice_id)
+def compute_ageing(invoice_id: str = "") -> str:
+    """Calculate one invoice's ageing or group all outstanding invoices."""
+    today = date.today()
 
-    if not invoice:
-        return "Invoice not found."
+    if invoice_id and invoice_id.strip():
+        invoice = _find_invoice(invoice_id)
 
-    outstanding = _outstanding(invoice)
+        if not invoice:
+            return "Invoice not found."
 
-    if outstanding is None:
-        return "Invoice contains invalid amount data."
+        outstanding = _outstanding(invoice)
 
-    if outstanding <= 0:
+        if outstanding is None:
+            return "Invoice contains invalid amount data."
+
+        if outstanding <= 0:
+            return json.dumps(
+                {
+                    "invoice_id": invoice["invoice_id"],
+                    "outstanding_amount_inr": 0,
+                    "days_overdue": 0,
+                    "ageing_status": "Paid",
+                    "ageing_bucket": "Paid",
+                }
+            )
+
+        due_date_value = invoice.get("due_date")
+
+        try:
+            if not isinstance(due_date_value, str):
+                raise TypeError
+
+            due_date = date.fromisoformat(due_date_value)
+        except ValueError:
+            return "Invoice contains an invalid due date."
+
+        if due_date > today:
+            days_overdue = 0
+            ageing_status = "Not yet overdue"
+            ageing_bucket = "Not yet overdue"
+        else:
+            days_overdue = (today - due_date).days
+            ageing_status = (
+                "Overdue" if days_overdue > 0 else "Not yet overdue"
+            )
+
+            if days_overdue <= 30:
+                ageing_bucket = "0-30 days"
+            elif days_overdue <= 60:
+                ageing_bucket = "31-60 days"
+            elif days_overdue <= 90:
+                ageing_bucket = "61-90 days"
+            else:
+                ageing_bucket = "Above 90 days"
+
         return json.dumps(
             {
                 "invoice_id": invoice["invoice_id"],
-                "outstanding_amount_inr": 0,
-                "days_overdue": 0,
-                "ageing_status": "Paid",
+                "outstanding_amount_inr": outstanding,
+                "days_overdue": days_overdue,
+                "ageing_status": ageing_status,
+                "ageing_bucket": ageing_bucket,
             }
         )
 
-    due_date_value = invoice.get("due_date")
+    bucket_names = [
+        "0-30 days",
+        "31-60 days",
+        "61-90 days",
+        "Above 90 days",
+        "Not yet overdue",
+    ]
 
-    try:
-        if not isinstance(due_date_value, str):
-            raise TypeError("Missing or invalid due date")
+    groups = {name: [] for name in bucket_names}
+    errors = []
 
-        due_date = date.fromisoformat(due_date_value)
+    for invoice in _records("invoices"):
+        outstanding = _outstanding(invoice)
 
-    except (TypeError, ValueError):
-        return "Invoice contains an invalid due date."
+        if outstanding is None:
+            errors.append(
+                {
+                    "invoice_id": invoice.get("invoice_id"),
+                    "error": "Invalid amount data",
+                }
+            )
+            continue
 
-    days_overdue = max((date.today() - due_date).days, 0)
+        if outstanding <= 0:
+            continue
+
+        due_date_value = invoice.get("due_date")
+
+        try:
+            if not isinstance(due_date_value, str):
+                raise TypeError
+
+            due_date = date.fromisoformat(due_date_value)
+        except ValueError:
+            errors.append(
+                {
+                    "invoice_id": invoice.get("invoice_id"),
+                    "error": "Invalid due date",
+                }
+            )
+            continue
+
+        if due_date > today:
+            days_overdue = 0
+            bucket = "Not yet overdue"
+        else:
+            days_overdue = (today - due_date).days
+
+            if days_overdue <= 30:
+                bucket = "0-30 days"
+            elif days_overdue <= 60:
+                bucket = "31-60 days"
+            elif days_overdue <= 90:
+                bucket = "61-90 days"
+            else:
+                bucket = "Above 90 days"
+
+        groups[bucket].append(
+            {
+                "invoice_id": invoice.get("invoice_id"),
+                "outstanding_amount_inr": outstanding,
+                "days_overdue": days_overdue,
+            }
+        )
+
+    summary = {
+        bucket: {
+            "invoice_count": len(invoices),
+            "total_outstanding_inr": sum(
+                item["outstanding_amount_inr"] for item in invoices
+            ),
+            "invoices": invoices,
+        }
+        for bucket, invoices in groups.items()
+    }
 
     return json.dumps(
         {
-            "invoice_id": invoice["invoice_id"],
-            "outstanding_amount_inr": outstanding,
-            "days_overdue": days_overdue,
-            "ageing_status": (
-                "Overdue" if days_overdue > 0 else "Not yet overdue"
+            "ageing_groups": summary,
+            "total_outstanding_invoices": sum(
+                len(invoices) for invoices in groups.values()
             ),
-        }
+            "errors": errors,
+        },
+        ensure_ascii=False,
     )
 
 
@@ -301,6 +427,110 @@ def send_reminder(invoice_id: str) -> str:
                 f"Hello {customer_name}, your invoice "
                 f"{invoice['invoice_id']} has an outstanding balance of "
                 f"INR {outstanding:g}. Please arrange payment. Thank you."
+            ),
+        },
+        ensure_ascii=False,
+    )
+
+@tool
+def log_promise_to_pay(
+    invoice_id: str,
+    promised_date: str,
+    note: str = "",
+) -> str:
+    """Record a customer's promised payment date for an invoice."""
+    invoice = _find_invoice(invoice_id)
+
+    if not invoice:
+        return "Invoice not found."
+
+    outstanding = _outstanding(invoice)
+
+    if outstanding is None:
+        return "Invoice contains invalid amount data."
+
+    if outstanding <= 0:
+        return "This invoice is already fully paid."
+
+    try:
+        if not isinstance(promised_date, str):
+            raise TypeError
+
+        promise_date = date.fromisoformat(promised_date)
+    except (TypeError, ValueError):
+        return "Invalid promised date. Use YYYY-MM-DD format."
+
+    if promise_date < date.today():
+        return "Promised date cannot be in the past."
+
+    data = _load_data()
+
+    promises = data.get("payment_promises", [])
+
+    if not isinstance(promises, list):
+        return "Payment promise data is invalid."
+
+    existing_ids = {
+        str(item.get("promise_id", ""))
+        for item in promises
+        if isinstance(item, dict)
+    }
+
+    number = 1
+    while f"PR{number:03d}" in existing_ids:
+        number += 1
+
+    promise = {
+        "promise_id": f"PR{number:03d}",
+        "invoice_id": invoice["invoice_id"],
+        "customer_id": invoice.get("customer_id"),
+        "promised_date": promise_date.isoformat(),
+        "promise_status": "pending",
+        "note": note.strip() if isinstance(note, str) else "",
+    }
+
+    promises.append(promise)
+    data["payment_promises"] = promises
+
+    if not _save_data(data):
+        return "Could not save the payment promise."
+
+    return json.dumps(
+        {
+            "message": "Payment promise recorded successfully.",
+            "promise": promise,
+        },
+        ensure_ascii=False,
+    )
+
+@tool
+def create_payment_link(invoice_id: str) -> str:
+    """Generate a demo payment link for an invoice's exact outstanding amount."""
+    invoice = _find_invoice(invoice_id)
+
+    if not invoice:
+        return "Invoice not found."
+
+    outstanding = _outstanding(invoice)
+
+    if outstanding is None:
+        return "Invoice contains invalid amount data."
+
+    if outstanding <= 0:
+        return "This invoice is already fully paid. No payment link is needed."
+
+    return json.dumps(
+        {
+            "invoice_id": invoice["invoice_id"],
+            "outstanding_amount_inr": outstanding,
+            "status": "demo_link_created",
+            "payment_url": (
+                f"https://payments.example.test/pay/{invoice['invoice_id']}"
+                f"?amount={outstanding:.2f}"
+            ),
+            "message": (
+                "Demo payment link generated successfully. "
+                "This is a test URL and cannot process real payments."
             ),
         },
         ensure_ascii=False,
