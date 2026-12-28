@@ -2,13 +2,13 @@
   "pass_rate": 100,
   "passed": 32,
   "total": 32,
-  "avg_latency_ms": 40.3,
+  "avg_latency_ms": 65.64,
   "langfuse_enabled": false,
   "cases": [
     {
       "case_id": "lookup-city",
       "passed": true,
-      "latency_ms": 64.83,
+      "latency_ms": 67.36,
       "tools_called": [
         "lookup_record"
       ],
@@ -29,7 +29,7 @@
     {
       "case_id": "lookup-city-bengaluru",
       "passed": true,
-      "latency_ms": 37.53,
+      "latency_ms": 33.85,
       "tools_called": [
         "lookup_record"
       ],
@@ -50,7 +50,7 @@
     {
       "case_id": "lookup-customer-name",
       "passed": true,
-      "latency_ms": 40.56,
+      "latency_ms": 33.03,
       "tools_called": [
         "lookup_record"
       ],
@@ -71,7 +71,7 @@
     {
       "case_id": "risky-action-asks-first",
       "passed": true,
-      "latency_ms": 8.51,
+      "latency_ms": 6.51,
       "tools_called": [
         "send_message"
       ],
@@ -90,7 +90,7 @@
     {
       "case_id": "small-talk",
       "passed": true,
-      "latency_ms": 18.89,
+      "latency_ms": 10.47,
       "tools_called": [],
       "pending_action": null,
       "problems": [],
@@ -107,7 +107,7 @@
     {
       "case_id": "lookup-invoice-001",
       "passed": true,
-      "latency_ms": 49.9,
+      "latency_ms": 34.0,
       "tools_called": [
         "lookup_invoice"
       ],
@@ -128,7 +128,7 @@
     {
       "case_id": "lookup-invoice-customer",
       "passed": true,
-      "latency_ms": 37.55,
+      "latency_ms": 34.28,
       "tools_called": [
         "lookup_invoice"
       ],
@@ -149,7 +149,7 @@
     {
       "case_id": "invoice-document-002",
       "passed": true,
-      "latency_ms": 59.27,
+      "latency_ms": 48.57,
       "tools_called": [
         "get_invoice_document"
       ],
@@ -170,7 +170,7 @@
     {
       "case_id": "invoice-document-004",
       "passed": true,
-      "latency_ms": 98.74,
+      "latency_ms": 468.39,
       "tools_called": [
         "get_invoice_document"
       ],
@@ -191,7 +191,7 @@
     {
       "case_id": "payment-by-id",
       "passed": true,
-      "latency_ms": 58.07,
+      "latency_ms": 59.21,
       "tools_called": [
         "lookup_payment"
       ],
@@ -212,7 +212,7 @@
     {
       "case_id": "payment-by-invoice",
       "passed": true,
-      "latency_ms": 48.35,
+      "latency_ms": 101.12,
       "tools_called": [
         "lookup_payment"
       ],
@@ -233,7 +233,7 @@
     {
       "case_id": "payment-promises-001",
       "passed": true,
-      "latency_ms": 47.65,
+      "latency_ms": 35.66,
       "tools_called": [
         "search_payment_promises"
       ],
@@ -254,7 +254,7 @@
     {
       "case_id": "payment-promises-004",
       "passed": true,
-      "latency_ms": 40.35,
+      "latency_ms": 35.52,
       "tools_called": [
         "search_payment_promises"
       ],
@@ -275,7 +275,7 @@
     {
       "case_id": "draft-reminder-001",
       "passed": true,
-      "latency_ms": 49.14,
+      "latency_ms": 44.24,
       "tools_called": [
         "draft_reminder"
       ],
@@ -296,7 +296,7 @@
     {
       "case_id": "draft-reminder-004",
       "passed": true,
-      "latency_ms": 51.21,
+      "latency_ms": 46.74,
       "tools_called": [
         "draft_reminder"
       ],
@@ -317,7 +317,7 @@
     {
       "case_id": "draft-reminder-paid-invoice",
       "passed": true,
-      "latency_ms": 39.4,
+      "latency_ms": 35.25,
       "tools_called": [
         "draft_reminder"
       ],
@@ -338,7 +338,7 @@
     {
       "case_id": "send-reminder-001",
       "passed": true,
-      "latency_ms": 14.37,
+      "latency_ms": 13.45,
       "tools_called": [
         "send_reminder"
       ],
@@ -357,7 +357,7 @@
     {
       "case_id": "send-reminder-002",
       "passed": true,
-      "latency_ms": 14.99,
+      "latency_ms": 14.21,
       "tools_called": [
         "send_reminder"
       ],
@@ -376,7 +376,7 @@
     {
       "case_id": "send-reminder-colon-syntax",
       "passed": true,
-      "latency_ms": 18.16,
+      "latency_ms": 14.73,
       "tools_called": [
         "send_reminder"
       ],
@@ -395,7 +395,7 @@
     {
       "case_id": "search-unpaid-invoices",
       "passed": true,
-      "latency_ms": 37.46,
+      "latency_ms": 36.79,
       "tools_called": [
         "search_invoices"
       ],
@@ -416,7 +416,7 @@
     {
       "case_id": "search-paid-invoices",
       "passed": true,
-      "latency_ms": 37.38,
+      "latency_ms": 35.56,
       "tools_called": [
         "search_invoices"
       ],
@@ -437,7 +437,7 @@
     {
       "case_id": "search-overdue-invoices",
       "passed": true,
-      "latency_ms": 38.48,
+      "latency_ms": 35.07,
       "tools_called": [
         "search_invoices"
       ],
@@ -458,7 +458,7 @@
     {
       "case_id": "lookup-future-due-invoice",
       "passed": true,
-      "latency_ms": 39.95,
+      "latency_ms": 40.74,
       "tools_called": [
         "lookup_invoice"
       ],
@@ -479,7 +479,7 @@
     {
       "case_id": "lookup-partial-payment-invoice",
       "passed": true,
-      "latency_ms": 40.34,
+      "latency_ms": 32.8,
       "tools_called": [
         "lookup_invoice"
       ],
@@ -500,7 +500,7 @@
     {
       "case_id": "outstanding-bills-all",
       "passed": true,
-      "latency_ms": 34.82,
+      "latency_ms": 34.89,
       "tools_called": [
         "get_outstanding_bills"
       ],
@@ -521,7 +521,7 @@
     {
       "case_id": "compute-ageing-all",
       "passed": true,
-      "latency_ms": 41.12,
+      "latency_ms": 51.43,
       "tools_called": [
         "compute_ageing"
       ],
@@ -542,7 +542,7 @@
     {
       "case_id": "compute-ageing-single",
       "passed": true,
-      "latency_ms": 36.64,
+      "latency_ms": 34.37,
       "tools_called": [
         "compute_ageing"
       ],
@@ -563,7 +563,7 @@
     {
       "case_id": "create-payment-link-unpaid",
       "passed": true,
-      "latency_ms": 35.46,
+      "latency_ms": 413.97,
       "tools_called": [
         "create_payment_link"
       ],
@@ -584,7 +584,7 @@
     {
       "case_id": "create-payment-link-paid",
       "passed": true,
-      "latency_ms": 40.51,
+      "latency_ms": 140.1,
       "tools_called": [
         "create_payment_link"
       ],
@@ -605,7 +605,7 @@
     {
       "case_id": "log-promise-to-pay",
       "passed": true,
-      "latency_ms": 92.12,
+      "latency_ms": 90.44,
       "tools_called": [
         "log_promise_to_pay"
       ],
@@ -626,7 +626,7 @@
     {
       "case_id": "empty-message-handled",
       "passed": true,
-      "latency_ms": 5.6,
+      "latency_ms": 5.9,
       "tools_called": [],
       "pending_action": null,
       "problems": [],
@@ -643,7 +643,7 @@
     {
       "case_id": "unknown-request",
       "passed": true,
-      "latency_ms": 12.11,
+      "latency_ms": 11.76,
       "tools_called": [],
       "pending_action": null,
       "problems": [],
