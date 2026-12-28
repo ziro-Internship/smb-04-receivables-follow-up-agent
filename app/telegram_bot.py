@@ -17,6 +17,7 @@ from telegram.ext import (
 )
 
 from app.graph import build_graph
+from app.tracing import build_run_config
 
 load_dotenv(override=True)
 
@@ -65,7 +66,12 @@ async def handle_message(
 
     chat_id = update.effective_chat.id
     thread_id = f"telegram-{chat_id}"
-    config = {"configurable": {"thread_id": thread_id}}
+    config = build_run_config(
+        thread_id=thread_id,
+        trace_name="telegram:message",
+        user_id=str(chat_id),
+        tags=["telegram", "chat"],
+    )
 
     user_message = update.message.text
 
@@ -123,7 +129,13 @@ async def handle_approval(
 
     chat_id = update.effective_chat.id
     thread_id = f"telegram-{chat_id}"
-    config = {"configurable": {"thread_id": thread_id}}
+    config = build_run_config(
+        thread_id=thread_id,
+        trace_name="telegram:approve",
+        user_id=str(chat_id),
+        tags=["telegram", "approve"],
+        metadata={"decision": query.data},
+    )
 
     try:
         current_state = await asyncio.to_thread(

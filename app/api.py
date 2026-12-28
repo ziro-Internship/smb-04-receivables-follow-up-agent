@@ -10,6 +10,7 @@ from langchain_core.messages import HumanMessage, ToolMessage
 from pydantic import BaseModel, Field
 
 from app.graph import build_graph
+from app.tracing import build_run_config
 
 load_dotenv()
 
@@ -37,7 +38,11 @@ def health():
 
 @app.post("/chat")
 def chat(body: ChatIn):
-    config = {"configurable": {"thread_id": body.thread_id}}
+    config = build_run_config(
+        thread_id=body.thread_id,
+        trace_name="api:chat",
+        tags=["api", "chat"],
+    )
 
     try:
         out = graph.invoke(
@@ -61,7 +66,12 @@ def chat(body: ChatIn):
 
 @app.post("/approve")
 def approve(body: ApproveIn):
-    config = {"configurable": {"thread_id": body.thread_id}}
+    config = build_run_config(
+        thread_id=body.thread_id,
+        trace_name="api:approve",
+        tags=["api", "approve"],
+        metadata={"approved": body.approve},
+    )
 
     try:
         current_state = graph.get_state(config)

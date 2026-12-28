@@ -1,0 +1,661 @@
+{
+  "pass_rate": 100,
+  "passed": 32,
+  "total": 32,
+  "avg_latency_ms": 40.3,
+  "langfuse_enabled": false,
+  "cases": [
+    {
+      "case_id": "lookup-city",
+      "passed": true,
+      "latency_ms": 64.83,
+      "tools_called": [
+        "lookup_record"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:lookup-city",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "lookup_record"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "lookup-city-bengaluru",
+      "passed": true,
+      "latency_ms": 37.53,
+      "tools_called": [
+        "lookup_record"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:lookup-city-bengaluru",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "lookup_record"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "lookup-customer-name",
+      "passed": true,
+      "latency_ms": 40.56,
+      "tools_called": [
+        "lookup_record"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:lookup-customer-name",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "lookup_record"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "risky-action-asks-first",
+      "passed": true,
+      "latency_ms": 8.51,
+      "tools_called": [
+        "send_message"
+      ],
+      "pending_action": "send_message",
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:risky-action-asks-first",
+        "span_count": 5,
+        "chain_spans": 5,
+        "llm_spans": 0,
+        "tool_spans": [],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "small-talk",
+      "passed": true,
+      "latency_ms": 18.89,
+      "tools_called": [],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:small-talk",
+        "span_count": 5,
+        "chain_spans": 5,
+        "llm_spans": 0,
+        "tool_spans": [],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "lookup-invoice-001",
+      "passed": true,
+      "latency_ms": 49.9,
+      "tools_called": [
+        "lookup_invoice"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:lookup-invoice-001",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "lookup_invoice"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "lookup-invoice-customer",
+      "passed": true,
+      "latency_ms": 37.55,
+      "tools_called": [
+        "lookup_invoice"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:lookup-invoice-customer",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "lookup_invoice"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "invoice-document-002",
+      "passed": true,
+      "latency_ms": 59.27,
+      "tools_called": [
+        "get_invoice_document"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:invoice-document-002",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "get_invoice_document"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "invoice-document-004",
+      "passed": true,
+      "latency_ms": 98.74,
+      "tools_called": [
+        "get_invoice_document"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:invoice-document-004",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "get_invoice_document"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "payment-by-id",
+      "passed": true,
+      "latency_ms": 58.07,
+      "tools_called": [
+        "lookup_payment"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:payment-by-id",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "lookup_payment"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "payment-by-invoice",
+      "passed": true,
+      "latency_ms": 48.35,
+      "tools_called": [
+        "lookup_payment"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:payment-by-invoice",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "lookup_payment"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "payment-promises-001",
+      "passed": true,
+      "latency_ms": 47.65,
+      "tools_called": [
+        "search_payment_promises"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:payment-promises-001",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "search_payment_promises"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "payment-promises-004",
+      "passed": true,
+      "latency_ms": 40.35,
+      "tools_called": [
+        "search_payment_promises"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:payment-promises-004",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "search_payment_promises"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "draft-reminder-001",
+      "passed": true,
+      "latency_ms": 49.14,
+      "tools_called": [
+        "draft_reminder"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:draft-reminder-001",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "draft_reminder"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "draft-reminder-004",
+      "passed": true,
+      "latency_ms": 51.21,
+      "tools_called": [
+        "draft_reminder"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:draft-reminder-004",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "draft_reminder"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "draft-reminder-paid-invoice",
+      "passed": true,
+      "latency_ms": 39.4,
+      "tools_called": [
+        "draft_reminder"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:draft-reminder-paid-invoice",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "draft_reminder"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "send-reminder-001",
+      "passed": true,
+      "latency_ms": 14.37,
+      "tools_called": [
+        "send_reminder"
+      ],
+      "pending_action": "send_reminder",
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:send-reminder-001",
+        "span_count": 7,
+        "chain_spans": 7,
+        "llm_spans": 0,
+        "tool_spans": [],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "send-reminder-002",
+      "passed": true,
+      "latency_ms": 14.99,
+      "tools_called": [
+        "send_reminder"
+      ],
+      "pending_action": "send_reminder",
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:send-reminder-002",
+        "span_count": 7,
+        "chain_spans": 7,
+        "llm_spans": 0,
+        "tool_spans": [],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "send-reminder-colon-syntax",
+      "passed": true,
+      "latency_ms": 18.16,
+      "tools_called": [
+        "send_reminder"
+      ],
+      "pending_action": "send_reminder",
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:send-reminder-colon-syntax",
+        "span_count": 7,
+        "chain_spans": 7,
+        "llm_spans": 0,
+        "tool_spans": [],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "search-unpaid-invoices",
+      "passed": true,
+      "latency_ms": 37.46,
+      "tools_called": [
+        "search_invoices"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:search-unpaid-invoices",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "search_invoices"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "search-paid-invoices",
+      "passed": true,
+      "latency_ms": 37.38,
+      "tools_called": [
+        "search_invoices"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:search-paid-invoices",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "search_invoices"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "search-overdue-invoices",
+      "passed": true,
+      "latency_ms": 38.48,
+      "tools_called": [
+        "search_invoices"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:search-overdue-invoices",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "search_invoices"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "lookup-future-due-invoice",
+      "passed": true,
+      "latency_ms": 39.95,
+      "tools_called": [
+        "lookup_invoice"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:lookup-future-due-invoice",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "lookup_invoice"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "lookup-partial-payment-invoice",
+      "passed": true,
+      "latency_ms": 40.34,
+      "tools_called": [
+        "lookup_invoice"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:lookup-partial-payment-invoice",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "lookup_invoice"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "outstanding-bills-all",
+      "passed": true,
+      "latency_ms": 34.82,
+      "tools_called": [
+        "get_outstanding_bills"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:outstanding-bills-all",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "get_outstanding_bills"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "compute-ageing-all",
+      "passed": true,
+      "latency_ms": 41.12,
+      "tools_called": [
+        "compute_ageing"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:compute-ageing-all",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "compute_ageing"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "compute-ageing-single",
+      "passed": true,
+      "latency_ms": 36.64,
+      "tools_called": [
+        "compute_ageing"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:compute-ageing-single",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "compute_ageing"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "create-payment-link-unpaid",
+      "passed": true,
+      "latency_ms": 35.46,
+      "tools_called": [
+        "create_payment_link"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:create-payment-link-unpaid",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "create_payment_link"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "create-payment-link-paid",
+      "passed": true,
+      "latency_ms": 40.51,
+      "tools_called": [
+        "create_payment_link"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:create-payment-link-paid",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "create_payment_link"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "log-promise-to-pay",
+      "passed": true,
+      "latency_ms": 92.12,
+      "tools_called": [
+        "log_promise_to_pay"
+      ],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:log-promise-to-pay",
+        "span_count": 13,
+        "chain_spans": 12,
+        "llm_spans": 0,
+        "tool_spans": [
+          "log_promise_to_pay"
+        ],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "empty-message-handled",
+      "passed": true,
+      "latency_ms": 5.6,
+      "tools_called": [],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:empty-message-handled",
+        "span_count": 3,
+        "chain_spans": 3,
+        "llm_spans": 0,
+        "tool_spans": [],
+        "error_count": 0,
+        "errors": []
+      }
+    },
+    {
+      "case_id": "unknown-request",
+      "passed": true,
+      "latency_ms": 12.11,
+      "tools_called": [],
+      "pending_action": null,
+      "problems": [],
+      "trace": {
+        "trace_name": "eval:unknown-request",
+        "span_count": 5,
+        "chain_spans": 5,
+        "llm_spans": 0,
+        "tool_spans": [],
+        "error_count": 0,
+        "errors": []
+      }
+    }
+  ]
+}

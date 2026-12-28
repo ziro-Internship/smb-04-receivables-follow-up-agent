@@ -65,6 +65,69 @@ class OfflineLLM:
                 self.tool_names,
             )
 
+        # Create a demo payment link (before generic payment lookup).
+        match = re.search(
+            r"\b(?:create|generate|make|share|get)\s+(?:a\s+)?payment\s+link\b.*?\b(INV\d+)\b"
+            r"|\bpayment\s+link\b.*?\b(INV\d+)\b",
+            text,
+            re.IGNORECASE,
+        )
+        if match:
+            invoice_id = match.group(1) or match.group(2)
+            return _call(
+                "create_payment_link",
+                {"invoice_id": invoice_id.upper()},
+                self.tool_names,
+            )
+
+        # Log a payment promise (before promise search).
+        if re.search(
+            r"\b(?:log|record|save|add)\b.*\bpromise\b|\bpromised\s+to\s+pay\b",
+            text,
+            re.IGNORECASE,
+        ):
+            inv_match = re.search(r"\b(INV\d+)\b", text, re.IGNORECASE)
+            date_match = re.search(r"\b(\d{4}-\d{2}-\d{2})\b", text)
+            if inv_match and date_match:
+                return _call(
+                    "log_promise_to_pay",
+                    {
+                        "invoice_id": inv_match.group(1).upper(),
+                        "promised_date": date_match.group(1),
+                    },
+                    self.tool_names,
+                )
+
+        # Compute ageing for one invoice or all outstanding invoices.
+        if re.search(
+            r"\b(?:ageing|aging|how\s+overdue)\b",
+            text,
+            re.IGNORECASE,
+        ):
+            inv_match = re.search(r"\b(INV\d+)\b", text, re.IGNORECASE)
+            args = (
+                {"invoice_id": inv_match.group(1).upper()}
+                if inv_match
+                else {}
+            )
+            return _call(
+                "compute_ageing",
+                args,
+                self.tool_names,
+            )
+
+        # List all outstanding bills/invoices (before generic invoice check).
+        if re.search(
+            r"\boutstanding\s+(?:bills?|invoices?)\b",
+            text,
+            re.IGNORECASE,
+        ):
+            return _call(
+                "get_outstanding_bills",
+                {},
+                self.tool_names,
+            )
+
         # Retrieve invoice document/details.
         match = re.search(
             r"\b(?:invoice\s+document|invoice\s+details|details\s+of\s+invoice)\b.*?\b(INV\d+)\b",

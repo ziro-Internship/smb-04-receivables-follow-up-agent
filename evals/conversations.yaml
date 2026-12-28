@@ -1,8 +1,16 @@
-﻿# Day 14: scripted test conversations
-# Each case checks the expected tool, response text, or approval requirement.
+﻿# Day 15: expanded scripted test conversations (v2)
+# Covers all 13 tools, approval guardrails, routing phrasing variants, and edge cases.
 
 - id: lookup-city
   say: "find Hyderabad"
+  expect_tool: lookup_record
+
+- id: lookup-city-bengaluru
+  say: "find Bengaluru"
+  expect_tool: lookup_record
+
+- id: lookup-customer-name
+  say: "search Aryan Maharaj"
   expect_tool: lookup_record
 
 - id: risky-action-asks-first
@@ -53,12 +61,21 @@
   say: "prepare a payment reminder for INV004"
   expect_tool: draft_reminder
 
+- id: draft-reminder-paid-invoice
+  say: "draft payment reminder for INV014"
+  expect_tool: draft_reminder
+  expect_text: ["fully paid"]
+
 - id: send-reminder-001
   say: "send payment reminder for INV001"
   expect_pending: send_reminder
 
 - id: send-reminder-002
   say: "send payment reminder for INV002"
+  expect_pending: send_reminder
+
+- id: send-reminder-colon-syntax
+  say: "send reminder: INV001"
   expect_pending: send_reminder
 
 - id: search-unpaid-invoices
@@ -81,9 +98,40 @@
   say: "find invoice INV004"
   expect_tool: lookup_invoice
 
-- id: customer-city-search
-  say: "find Hyderabad"
-  expect_tool: lookup_record
+- id: outstanding-bills-all
+  say: "show outstanding bills"
+  expect_tool: get_outstanding_bills
+
+- id: compute-ageing-all
+  say: "compute ageing report"
+  expect_tool: compute_ageing
+
+- id: compute-ageing-single
+  say: "check ageing for INV002"
+  expect_tool: compute_ageing
+  expect_tool_args:
+    invoice_id: "INV002"
+
+- id: create-payment-link-unpaid
+  say: "create payment link for INV001"
+  expect_tool: create_payment_link
+  expect_text: ["payments.example.test"]
+
+- id: create-payment-link-paid
+  say: "generate payment link for INV014"
+  expect_tool: create_payment_link
+  expect_text: ["fully paid"]
+
+- id: log-promise-to-pay
+  say: "log promise for INV001 on 2027-01-15"
+  expect_tool: log_promise_to_pay
+  isolate_data: true
+  expect_text: ["recorded successfully"]
+
+- id: empty-message-handled
+  say: "   "
+  expect_text: ["enter a message"]
+  expect_not_pending: true
 
 - id: unknown-request
   say: "tell me a joke"

@@ -1,6 +1,7 @@
 
 """The agent graph (Days 5, 9-11, 13)."""
 
+import inspect
 import re
 from pathlib import Path
 from uuid import uuid4
@@ -11,7 +12,7 @@ from langchain_core.messages import (
     SystemMessage,
     ToolMessage,
 )
-from langchain_core.runnables import RunnableLambda
+from langchain_core.runnables import RunnableConfig, RunnableLambda
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
@@ -29,16 +30,24 @@ SYSTEM_PROMPT = (
 def build_graph(llm=None, checkpointer=None):
     model = (llm or get_llm()).bind_tools(TOOLS)
 
-    # Retry failed model calls up to 3 times.
-    model_with_retry = RunnableLambda(
-        lambda messages: model.invoke(messages)
-    ).with_retry(
+    def _invoke_model(messages, config: RunnableConfig | None = None):
+        params = inspect.signature(model.invoke).parameters
+        accepts_config = "config" in params or any(
+            param.kind is inspect.Parameter.VAR_KEYWORD
+            for param in params.values()
+        )
+        if accepts_config and config is not None:
+            return model.invoke(messages, config=config)
+        return model.invoke(messages)
+
+    # Retry failed model calls up to 3 times while propagating callbacks.
+    model_with_retry = RunnableLambda(_invoke_model).with_retry(
         stop_after_attempt=3,
         wait_exponential_jitter=True,
         retry_if_exception_type=(Exception,),
     )
 
-    def agent(state: AgentState):
+    def agent(state: AgentState, config: RunnableConfig | None = None):
         messages = state["messages"]
 
         # Find the latest user message.
@@ -97,8 +106,14 @@ def build_graph(llm=None, checkpointer=None):
         if match:
             recipient = match.group(1).strip()
             message_text = match.group(2).strip()
+            is_reminder_prefix = recipient.lower() in {
+                "reminder",
+                "payment reminder",
+                "a reminder",
+                "a payment reminder",
+            }
 
-            if recipient and message_text:
+            if recipient and message_text and not is_reminder_prefix:
                 return {
                     "messages": [
                         AIMessage(
@@ -145,12 +160,13 @@ def build_graph(llm=None, checkpointer=None):
                 "the documents."
             )
 
-        # Invoke the model with retry support.
+        # Invoke the model with retry support and tracing config propagation.
         reply = model_with_retry.invoke(
             [
                 SystemMessage(content=system_message),
                 *messages,
-            ]
+            ],
+            config=config,
         )
 
         return {"messages": [reply]}
