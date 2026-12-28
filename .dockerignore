@@ -1,0 +1,29 @@
+# Secrets and local environment
+.env
+*.env
+!.env.example
+
+# Version control & editor files
+.git
+.gitignore
+.github
+.vscode
+.idea
+.DS_Store
+
+# Python artifacts and virtualenvs
+.venv
+venv
+__pycache__
+*.py[cod]
+*.egg-info
+.pytest_cache
+.ruff_cache
+
+# Local backups and logs
+data/sample.before_gemini.json
+evals/report.md
+*.log
+
+# Tests (not needed in runtime image)
+tests
