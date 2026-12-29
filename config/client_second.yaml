@@ -1,0 +1,51 @@
+# Day 17: second client profile used to verify zero-code client swapping.
+# Activate with: CLIENT_CONFIG_PATH=config/client_second.yaml
+
+client_name: "Deccan Electricals Wholesale"
+business_type: "B2B electrical supplies wholesaler"
+city: "Pune"
+language: "en-IN"
+timezone: "Asia/Kolkata"
+contact_hours: "10:00-18:30"
+currency: "INR"
+
+data_source:
+  type: "zoho_books_export"
+  path: "data/sample.json"
+
+credit_terms:
+  default_days: 45
+  allowed_range_days: [15, 60]
+
+ageing_buckets:
+  - "0-30 days"
+  - "31-60 days"
+  - "61-90 days"
+  - "Above 90 days"
+
+channels:
+  primary: "email"
+  secondary: "whatsapp"
+
+reminder_tone: "formal"
+bucket_tones:
+  "0-30 days": "courteous"
+  "31-60 days": "formal_reminder"
+  "61-90 days": "owner_approval_required"
+  "Above 90 days": "legal_notice_review"
+
+escalation:
+  overdue_days_requiring_approval: 45
+  sales_rep_alert_days: 75
+  owner_name: "Meera Deshmukh"
+  owner_email: "meera@deccanelectricals.example.com"
+
+payment_provider: "upi_demo"
+
+greeting: "Welcome! This is the Receivables Assistant for Deccan Electricals Wholesale."
+
+# Stricter policy: payment links also require owner approval for this client.
+needs_approval:
+  - send_message
+  - send_reminder
+  - create_payment_link

@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from langchain_core.messages import HumanMessage, ToolMessage
 from pydantic import BaseModel, Field
 
+from app.config import get_public_client_profile
 from app.graph import build_graph
 from app.tracing import build_run_config
 
@@ -34,6 +35,11 @@ class ApproveIn(BaseModel):
 @app.get("/health")
 def health():
     return {"ok": True}
+
+
+@app.get("/client")
+def client_profile():
+    return get_public_client_profile()
 
 
 @app.post("/chat")

@@ -1,11 +1,50 @@
 # Day 17: everything that changes from one business to the next lives here, not in code.
-client_name: Demo Client
-business_type: <e.g. college, restaurant, hostel, clinic>
-city: Hyderabad
-language: en
-timezone: Asia/Kolkata
-contact_hours: "09:00-21:00"
-currency: INR
+# Primary client profile (swap via CLIENT_CONFIG_PATH env var to onboard another client).
+
+client_name: "Sri Lakshmi Agro Distributors"
+business_type: "B2B agro-inputs distributor"
+city: "Hyderabad"
+language: "en"
+timezone: "Asia/Kolkata"
+contact_hours: "09:00-20:00"
+currency: "INR"
+
+data_source:
+  type: "tally_export"
+  path: "data/sample.json"
+
+credit_terms:
+  default_days: 30
+  allowed_range_days: [30, 90]
+
+ageing_buckets:
+  - "0-30 days"
+  - "31-60 days"
+  - "61-90 days"
+  - "Above 90 days"
+
+channels:
+  primary: "whatsapp"
+  secondary: "email"
+
+reminder_tone: "polite"
+bucket_tones:
+  "0-30 days": "friendly"
+  "31-60 days": "polite_firm"
+  "61-90 days": "firm_owner_review"
+  "Above 90 days": "escalation"
+
+escalation:
+  overdue_days_requiring_approval: 61
+  sales_rep_alert_days: 90
+  owner_name: "Ravi Kumar"
+  owner_email: "owner@srilakshmiagro.example.com"
+
+payment_provider: "razorpay_upi_demo"
+
+greeting: "Hello! I am the Receivables Assistant for Sri Lakshmi Agro Distributors."
+
 # Actions that always need a human "yes" first
 needs_approval:
   - send_message
+  - send_reminder

@@ -17,17 +17,27 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
 
+from app.config import (
+    format_client_context,
+    get_needs_approval,
+    load_client_config,
+)
 from app.llm import get_llm
 from app.retrieval import retrieve_documents
 from app.state import AgentState
-from app.tools import NEEDS_APPROVAL, TOOLS
+from app.tools import TOOLS
 
 SYSTEM_PROMPT = (
     Path(__file__).parent / "prompts" / "system.md"
 ).read_text(encoding="utf-8")
 
 
-def build_graph(llm=None, checkpointer=None):
+def build_graph(llm=None, checkpointer=None, client_config=None):
+    active_config = (
+        client_config if client_config is not None else load_client_config()
+    )
+    active_needs_approval = get_needs_approval(active_config)
+    client_context = format_client_context(active_config)
     model = (llm or get_llm()).bind_tools(TOOLS)
 
     def _invoke_model(messages, config: RunnableConfig | None = None):
@@ -149,7 +159,7 @@ def build_graph(llm=None, checkpointer=None):
             for doc in documents
         )
 
-        system_message = SYSTEM_PROMPT
+        system_message = SYSTEM_PROMPT + "\n\n" + client_context
 
         if context:
             system_message += (
@@ -186,7 +196,7 @@ def build_graph(llm=None, checkpointer=None):
         risky = [
             call
             for call in calls
-            if call["name"] in NEEDS_APPROVAL
+            if call["name"] in active_needs_approval
         ]
 
         if risky and not state.get("approved"):
