@@ -1,218 +1,237 @@
-
 # SMB-04 · Receivables Follow-up Agent
 
-An AI-powered receivables assistant that helps small and medium-sized businesses track outstanding invoices, monitor overdue payments, record customer payment promises, and prepare payment reminders.
+An AI-powered receivables assistant that helps distributors and small/medium businesses (SMBs) track unpaid invoices, calculate overdue ageing buckets, generate demo payment links, log payment promises, and prepare payment reminders — with **human-in-the-loop approval** before sending any protected message or reminder.
 
 Built as part of the **Ziro.digital 20-Day AI Agent Internship**.
 
-## Who Uses It
+## Live Demo
 
-This agent is designed for small and medium-sized businesses (SMBs) that sell products or services on credit.
+- **Web Chat UI:** [https://receivables-follow-up-agent.onrender.com/](https://receivables-follow-up-agent.onrender.com/)
+- **Health Check:** [https://receivables-follow-up-agent.onrender.com/health](https://receivables-follow-up-agent.onrender.com/health) (`{"ok":true}`)
+- **Active Client Config:** [https://receivables-follow-up-agent.onrender.com/client](https://receivables-follow-up-agent.onrender.com/client)
 
-Main users:
-- Business owners
-- Finance managers
-- Accountants
-- Accounts receivable employees
+> **Note:** Hosted on Render's free tier (Singapore region). If idle for ~15 minutes, the first load takes ~30–50 seconds to wake up. All customer data, reminders, and payment links run in safe **demo mode** using synthetic data.
 
-These users often rely on Excel, email, and WhatsApp to manage invoices and payment follow-ups.
+---
 
-## The Problem
+## Who Uses It & The Problem
 
-Manual invoice tracking and payment follow-ups create several challenges:
-- Payment reminders may be forgotten.
-- Employees spend time checking due dates and contacting customers.
-- Customer promises to pay may not be recorded.
-- Overdue invoices are difficult to prioritize.
-- Delayed payments affect business cash flow.
+Distributors and B2B businesses sell goods on **30–90 day credit**. Manual payment follow-ups break down because:
+- Owners hesitate to chase overdue payments and reminders get forgotten.
+- Customer promises (like *"I'll pay next Friday"*) get lost in chats or spreadsheets.
+- Overdue invoices are hard to prioritize by ageing bucket.
+- Delayed collections tie up working capital.
 
-The agent helps organize receivables information and makes follow-up activities easier.
+**Primary users:** Business owners, finance managers, accounts executives, and sales reps.
 
-## Key Features
+---
 
-- **Invoice Tracking:** Find invoices and retrieve outstanding balances.
-- **Payment Status:** Search paid and unpaid invoices.
-- **Ageing Analysis:** Group outstanding invoices into:
-  - 0–30 days
-  - 31–60 days
-  - 61–90 days
-  - Above 90 days
-  - Not yet overdue
-- **Payment Tracking:** Look up payment transaction records.
-- **Promise-to-Pay Tracking:** Record customer-promised payment dates and notes.
-- **Reminder Drafting:** Prepare payment reminders for review.
-- **Demo Payment Links:** Generate a demonstration payment URL using the exact outstanding invoice balance. These links do not process real payments.
-- **Human Approval:** Require approval before protected message and reminder actions.
+## System Architecture
 
-## How It Works
+```mermaid
+flowchart LR
+    subgraph Channels["User Channels"]
+        WEB["Web Chat UI (app/static/index.html)"]
+        TG["Telegram Bot (app/telegram_bot.py)"]
+        HTTP["REST Client (/chat, /approve, /client, /health)"]
+    end
 
-The agent receives a user request, decides whether a tool is needed, and uses the appropriate tool to retrieve or process information.
+    subgraph Runtime["FastAPI Service (app/api.py)"]
+        CFG["Client Config Loader (app/config.py)"]
+        YAML["config/client.yaml or client_second.yaml"]
+        GRAPH["LangGraph Workflow (app/graph.py)"]
+        RAG["Doc Retrieval / RAG (app/retrieval.py)"]
+        LLM["LLM Router (OfflineLLM or Gemini)"]
+        HITL["Approval Gate (needs_approval)"]
+        TOOLS["13 Receivables Tools (app/tools/)"]
+        DATA["Synthetic Ledger (data/sample.json)"]
+    end
 
-Safe information-retrieval tools can run directly. Protected message and reminder actions go through a human approval step.
+    subgraph Obs["Observability & Ops"]
+        TRACE["Tracing (app/tracing.py)"]
+        LF["Langfuse Cloud (optional) / LocalTraceCollector"]
+        DOCKER["Docker + Render (Dockerfile, docker-compose.yml)"]
+    end
+
+    WEB --> Runtime
+    TG --> GRAPH
+    HTTP --> Runtime
+    YAML --> CFG
+    CFG --> GRAPH
+    CFG --> HTTP
+    GRAPH --> RAG
+    GRAPH --> LLM
+    GRAPH --> HITL
+    HITL -->|Approved or Safe| TOOLS
+    TOOLS <--> DATA
+    GRAPH --> TRACE
+    TRACE --> LF
+    DOCKER -.-> Runtime
+```
+
+### LangGraph Human-in-the-Loop Workflow
 
 ```mermaid
 flowchart TD
-    A([START]) --> B[Agent]
-    B --> C{Tool call required?}
-    C -->|No| H([END])
-    C -->|Safe tool| D[Tools]
-    D --> B
-    C -->|Protected action| E[Human Approval]
-    E -->|Approved| F[Execute Tool]
-    E -->|Rejected| G[Cancel Action]
+    A(["START"]) --> B["Agent Node (RAG + Client Context + LLM Retry)"]
+    B --> C{"Tool call required?"}
+    C -->|No| H(["END"])
+    C -->|Yes| D["Approval Node (check active client needs_approval)"]
+    D -->|"Protected & not approved"| E["Pause: pending_action saved"]
+    E --> H
+    D -->|"Safe or human approved"| F["Tools Node (execute tool)"]
     F --> B
-    G --> B
 ```
 
-## Tools
+Every tool call passes through the `approval` node. If the tool is listed in the active client's `needs_approval` policy (for example `send_message` and `send_reminder`, or `create_payment_link` for stricter clients), execution pauses cleanly until a human approves or rejects.
 
-| Tool | Purpose |
-|---|---|
-| `lookup_record` | Search customer records |
-| `lookup_invoice` | Find invoice records |
-| `search_invoices` | Search invoices by payment status |
-| `get_outstanding_bills` | Retrieve outstanding invoices |
-| `compute_ageing` | Calculate overdue days and group invoices by ageing |
-| `draft_reminder` | Prepare payment reminders |
-| `lookup_payment` | Find payment transaction records |
-| `search_payment_promises` | Search recorded payment promises |
-| `log_promise_to_pay` | Record a customer's promised payment date |
-| `create_payment_link` | Generate a demo payment link |
-| `get_invoice_document` | Retrieve invoice and customer details |
-| `send_message` | Process a demo message action after approval |
-| `send_reminder` | Process a demo reminder action after approval |
+---
 
-## Safety and Human Approval
+## Key Features
 
-The agent follows human-in-the-loop principles.
+- **Invoice & Customer Tracking:** Look up customers, invoices, customer documents, and filter by status (`unpaid`, `paid`, `overdue`).
+- **Ageing Analysis:** Dynamically calculates overdue days and buckets outstanding invoices into `0-30 days`, `31-60 days`, `61-90 days`, `Above 90 days`, and `Not yet overdue`.
+- **Payment & Promise Tracking:** Look up payment transactions, search existing promises, and record new promised payment dates (`log_promise_to_pay`).
+- **Safe Demo Payment Links:** Generate test payment links (`payments.example.test`) for the exact outstanding balance — refusing links for already-paid invoices.
+- **Reminder Drafting & Approval:** Draft reminders freely; require human approval before executing `send_reminder` or `send_message`.
+- **Langfuse Tracing & Evals (Day 14–15):** Optional Langfuse SDK v3–v5 callback integration (`app/tracing.py`) plus `LocalTraceCollector` outputting per-case span/latency traces to `evals/traces.json`.
+- **Production Docker Deployment (Day 16):** Non-root container user (`appuser`), `.dockerignore`, dynamic `${PORT:-8000}`, `/health` healthcheck, persistent `./data` volume, and Render blueprint (`render.yaml`).
+- **Zero-Code Client Adoption (Day 17):** Swap business name, city, credit terms, channels, tone, escalation owner, and `needs_approval` rules purely via `CLIENT_CONFIG_PATH` YAML — verified with two client configs and automated swap tests (`ADOPTION.md`).
 
-- Protected message and reminder actions require human approval.
-- Rejected actions must not be executed.
-- Financial information must be verified using available tools.
-- Outstanding balances are calculated using invoice amount minus paid amount.
-- Synthetic data is used for demonstration.
-- Demo tools do not claim real email or WhatsApp delivery.
-- Demo payment links cannot process real payments.
-- The agent must not invent invoice records, customer details, or payment information.
+---
+
+## Tools (13 Total)
+
+| Tool | Purpose | Default Approval |
+|---|---|---|
+| `lookup_record` | Search customer records by name or city | No |
+| `lookup_invoice` | Find invoices by invoice ID or customer ID | No |
+| `search_invoices` | Search invoices by payment status | No |
+| `get_invoice_document` | Retrieve invoice together with customer details | No |
+| `get_outstanding_bills` | Retrieve all invoices with remaining balance | No |
+| `compute_ageing` | Calculate overdue days or group all bills into ageing buckets | No |
+| `lookup_payment` | Find payment transaction records | No |
+| `search_payment_promises` | Search recorded payment promises | No |
+| `log_promise_to_pay` | Record a customer's promised payment date and note | No |
+| `create_payment_link` | Generate a demo payment link for exact balance | Configurable (`No` for Client 1, `Yes` for Client 2) |
+| `draft_reminder` | Draft a payment reminder without sending | No |
+| `send_message` | Process a demo message action after approval | **Yes** |
+| `send_reminder` | Process a demo reminder action after approval | **Yes** |
+
+---
 
 ## Technology Stack
 
-- Python
-- LangChain
-- LangGraph
-- Pydantic
-- Pytest
-- Ruff
-- YAML
-- JSON
+- **Agent & LLM:** LangGraph, LangChain, Pydantic, `OfflineLLM` (default demo), Gemini (`langchain-google-genai`, optional)
+- **API & Channels:** FastAPI, Uvicorn, Web Chat UI (HTML/JS), `python-telegram-bot`
+- **Observability & Quality:** Langfuse (optional), Pytest, Ruff, YAML eval runner (`evals/run_evals.py`), GitHub Actions CI
+- **Deployment & Config:** Docker, Docker Compose, Render, `config/client.yaml`
+
+---
 
 ## Project Setup
 
-### 1. Clone the repository
+### 1. Clone and install
 
 ```bash
 git clone https://github.com/ziro-Internship/smb-04-receivables-follow-up-agent.git
 cd smb-04-receivables-follow-up-agent
-```
-
-### 2. Create a virtual environment
-
-Windows PowerShell:
-
-```powershell
 python -m venv .venv
-.venv\Scripts\Activate.ps1
-```
-
-### 3. Install dependencies
-
-```bash
+.venv\Scripts\Activate.ps1   # Windows PowerShell
 pip install -r requirements.txt
 ```
 
-### 4. Configure environment variables
+### 2. Configure environment (optional)
 
-Copy `.env.example` to `.env` if you need to configure a model provider and API key.
+Copy `.env.example` to `.env`:
+- Leave `LLM_MODEL` unset to run in deterministic offline mode (`OfflineLLM`), or set `LLM_MODEL=google_genai:gemini-2.5-flash` with `GOOGLE_API_KEY`.
+- Add `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` to stream live traces to Langfuse Cloud.
+- Set `CLIENT_CONFIG_PATH=config/client_second.yaml` to swap to the second client profile without editing code.
 
-The project also supports its configured offline mode.
+### 3. Run the app
 
-### 5. Run the agent
-
-Terminal chat:
-
-```bash
-python -m app.graph
-```
-
-Run the API:
-
+**FastAPI + Web Chat UI:**
 ```bash
 uvicorn app.api:app --reload
+# Open http://localhost:8000
 ```
 
-The API is available at:
+**Docker Compose:**
+```bash
+docker compose up --build -d
+curl http://localhost:8000/health
+curl http://localhost:8000/client
+```
 
-`http://localhost:8000`
+**Telegram bot (requires `TELEGRAM_BOT_TOKEN` in `.env`):**
+```bash
+python -m app.telegram_bot
+```
 
-## Testing and Evaluation
+---
 
-Run the complete automated test suite:
+## 5-Minute Live Demo Walkthrough
+
+Try these commands one at a time at `https://receivables-follow-up-agent.onrender.com/` (or `http://localhost:8000`):
+
+1. `compute ageing report` — groups unpaid bills into ageing buckets with counts and totals.
+2. `check ageing for INV002` — calculates live overdue days and bucket (`31-60 days`).
+3. `create payment link for INV001` — generates a safe demo URL for exact balance (`INR 40,000`).
+4. `generate payment link for INV014` — paid-invoice guardrail refuses to generate a link.
+5. `draft payment reminder for INV001` — drafts a reminder safely without asking approval.
+6. `send reminder: INV001` → click **Reject** (cancels cleanly), then repeat → click **Approve** (`approved_demo_reminder_processed`).
+7. `log promise for INV001 on 2027-01-15` — records a customer payment promise.
+8. Open `/client` to show active YAML client configuration (`Sri Lakshmi Agro Distributors`, Hyderabad).
+
+---
+
+## Testing, Evals & CI
 
 ```bash
 pytest -q
-```
-
-Run scripted agent evaluations:
-
-```bash
 python evals/run_evals.py
+ruff check app evals tests
 ```
-
-The evaluation script generates a report at:
-
-`evals/report.md`
 
 ### Latest Validation Results
 
 | Check | Result |
 |---|---:|
-| Automated Python tests | 51 passed |
-| Scripted evaluation conversations | 22/22 passed |
-| Evaluation pass rate | 100% |
-| Ruff checks on updated files | Passed |
+| Automated Python tests (`pytest -q`) | **63 passed** |
+| Scripted evals — Day 15 before fixes | 25/32 passed (78%) |
+| **Scripted evals — latest (`evals/run_evals.py`)** | **32/32 passed (100%)** |
+| Ruff lint check (`app`, `evals`, `tests`) | **All checks passed** |
+| GitHub Actions CI | **Passing** |
 
-**Evaluation note:** The scripted evaluation uses the local `OfflineLLM` setup. It is a deterministic local evaluation, not a live Gemini evaluation.
+> **Honest note:** Scripted evaluations and the free-tier public demo run using deterministic `OfflineLLM` and synthetic sample data. Live reminders, payment links (`payments.example.test`), and Langfuse Cloud export are configured safely as demo/opt-in integrations.
 
-## Deployment
-
-Docker deployment configuration is provided.
-
-```bash
-docker compose up --build
-```
+---
 
 ## Repository Structure
 
 | Path | Description |
 |---|---|
-| `app/` | Agent application and tools |
-| `app/tools/` | Invoice, payment, ageing, and reminder tools |
-| `app/prompts/` | Agent system instructions |
-| `tests/` | Automated tests |
-| `evals/` | Scripted evaluation conversations and runner |
-| `data/` | Synthetic sample data |
-| `scripts/` | Data generation scripts |
-| `PROBLEM.md` | Problem statement and user stories |
-| `DESIGN.md` | Agent architecture and approval workflow |
-| `DATA_SCHEMA.md` | Data structure and schema |
-| `DATA_CARD.md` | Synthetic dataset documentation |
-| `EVALS.md` | Evaluation documentation |
-| `Dockerfile` | Container configuration |
-| `docker-compose.yml` | Docker Compose configuration |
+| `app/api.py` | FastAPI server (`/chat`, `/approve`, `/health`, `/client`) |
+| `app/graph.py` | LangGraph workflow, RAG injection, retry logic, and approval gate |
+| `app/llm.py` | `OfflineLLM` rule-based router and live LLM loader |
+| `app/config.py` | Client YAML loader (`CLIENT_CONFIG_PATH`) and prompt formatter |
+| `app/tracing.py` | Optional Langfuse SDK v3–v5 callback wrapper + `LocalTraceCollector` |
+| `app/retrieval.py` | Lightweight Markdown RAG retrieval |
+| `app/telegram_bot.py` | Telegram channel with Approve/Reject inline buttons |
+| `app/tools/` | 13 receivables, ageing, payment, promise, and messaging tools |
+| `app/static/index.html` | Web chat demo interface |
+| `config/client.yaml` | Primary client config (Hyderabad agro distributor) |
+| `config/client_second.yaml` | Second client config for swap test (Pune electrical wholesaler) |
+| `data/sample.json` | Synthetic customers, invoices, payments, and promises |
+| `evals/` | 32-case `conversations.yaml`, `run_evals.py`, and `traces.json` |
+| `tests/` | Unit, API, graph, tracing, and second-client swap tests (63 total) |
+| `Dockerfile`, `docker-compose.yml`, `.dockerignore` | Hardened container build and local deployment |
+| `render.yaml`, `DEPLOY.md` | Cloud Docker deployment blueprint and guide |
+| `EVALS.md` | Eval Report v2 & Langfuse tracing report |
+| `ADOPTION.md` | Client adoption kit and swap-test results |
+| `PROBLEM.md`, `DESIGN.md`, `DATA_SCHEMA.md`, `DATA_CARD.md` | Core internship specs and design docs |
 
-## Project Goal
-
-The goal is to reduce manual receivables follow-up work, improve overdue invoice visibility, track customer payment promises, and keep humans in control of important customer communications.
 ---
+
 **Project:** SMB-04 Receivables Follow-up Agent
 **Program:** Ziro.digital 20-Day AI Agent Internship
